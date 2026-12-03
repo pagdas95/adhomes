@@ -1,4 +1,6 @@
 import time
+from datetime import timedelta
+from urllib.parse import quote
 
 from django.core import mail
 from django.core import signing
@@ -6,8 +8,10 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from .forms import _TS_SALT
+from .forms import MESSAGE_MAX_LENGTH
 from .models import Lead
 from .models import Project
 from .models import Property
@@ -352,3 +356,191 @@ class NoPlaceholderTests(TestCase):
         self.assertIn("Sentry (EU data region, Germany)", html)
         self.assertIn("24 months after our last contact with you", html)
         self.assertIn("Server logs are kept for 90 days.", html)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 (2.2 - 2.5)
+# ---------------------------------------------------------------------------
+@override_settings(
+    DEFAULT_FROM_EMAIL=FROM,
+    LEADS_NOTIFY_EMAIL="leads@example.com",
+    LEADS_RATE_LIMIT=50,
+)
+class LeadUpgradeTests(TestCase):
+    url = reverse("developments:lead_create")
+
+    def setUp(self):
+        cache.clear()
+        self.project = Project.objects.create(name="Livadia Apartments")
+        self.unit = Property.objects.create(project=self.project, name="Apartment 201")
+        self.other = Project.objects.create(name="Kiti Houses")
+
+    def post(self, **overrides):
+        data = {
+            "name": "John Smith", "email": "john@example.com", "phone": "99123456",
+            "message": "Hello", "ts": ts(), "website": "",
+            "next": self.unit.get_absolute_url(),
+        }
+        data.update(overrides)
+        return self.client.post(self.url, data, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+    def test_property_page_lead_saves_property_and_project(self):
+        resp = self.post(property=self.unit.pk, contact_method="phone")
+        self.assertEqual(resp.status_code, 200)
+        lead = Lead.objects.get()
+        self.assertEqual(lead.property, self.unit)
+        self.assertEqual(lead.project, self.project)
+        self.assertEqual(lead.contact_method, Lead.ContactMethod.PHONE)
+
+    def test_contact_method_defaults_to_whatsapp(self):
+        self.post()
+        self.assertEqual(Lead.objects.get().contact_method, Lead.ContactMethod.WHATSAPP)
+
+    def test_mismatched_project_and_property_rejected(self):
+        resp = self.post(property=self.unit.pk, project=self.other.pk)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("__all__", resp.json()["errors"])
+        self.assertFalse(Lead.objects.exists())
+
+    def test_tampered_ids_rejected(self):
+        for field in ("property", "project"):
+            resp = self.post(**{field: 999999})
+            self.assertEqual(resp.status_code, 400, field)
+            self.assertIn(field, resp.json()["errors"])
+        resp = self.post(property="not-a-number")
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(Lead.objects.exists())
+
+    def test_past_viewing_date_rejected(self):
+        yesterday = (timezone.localdate() - timedelta(days=1)).isoformat()
+        resp = self.post(property=self.unit.pk, preferred_date=yesterday)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("preferred_date", resp.json()["errors"])
+        self.assertFalse(Lead.objects.exists())
+
+    def test_future_viewing_date_saved_and_emailed(self):
+        day = timezone.localdate() + timedelta(days=3)
+        self.post(property=self.unit.pk, preferred_date=day.isoformat(), contact_method="email")
+        self.assertEqual(Lead.objects.get().preferred_date, day)
+        body = mail.outbox[0].body
+        self.assertIn("Property: Apartment 201 (Livadia Apartments)", body)
+        self.assertIn("Preferred contact: Email", body)
+        self.assertIn(f"Preferred viewing date: {day.strftime('%d %B %Y')}", body)
+
+    def test_source_url_and_utms_saved(self):
+        page = self.unit.get_absolute_url() + "?utm_source=facebook&utm_medium=cpc&utm_campaign=spring"
+        self.post(property=self.unit.pk, next=page)
+        lead = Lead.objects.get()
+        self.assertEqual(lead.source_url, "http://testserver" + page)
+        self.assertEqual(
+            (lead.utm_source, lead.utm_medium, lead.utm_campaign), ("facebook", "cpc", "spring"),
+        )
+        self.assertIn("UTM (source / medium / campaign): facebook / cpc / spring", mail.outbox[0].body)
+
+    def test_offsite_next_not_saved_as_source(self):
+        self.post(next="https://evil.example/?utm_source=x")
+        lead = Lead.objects.get()
+        self.assertEqual((lead.source_url, lead.utm_source), ("", ""))
+
+    def test_message_max_length_enforced(self):
+        resp = self.post(message="x" * (MESSAGE_MAX_LENGTH + 1))
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("message", resp.json()["errors"])
+
+
+@override_settings(COMPANY_PHONE="+35797570036", COMPANY_WHATSAPP="35797570036")
+class MobileBarTests(TestCase):
+    def setUp(self):
+        self.project = Project.objects.create(name="Livadia Apartments")
+        self.unit = Property.objects.create(project=self.project, name="Apartment 201")
+
+    def get(self, url):
+        return self.client.get(url).content.decode()
+
+    def test_bar_on_property_page_not_on_home(self):
+        html = self.get(self.unit.get_absolute_url())
+        self.assertIn('class="mobileBar"', html)
+        self.assertIn('class="has-mobileBar"', html)
+        self.assertIn("js-toggle-requestForm\" aria-label=\"Enquire about Apartment 201", html)
+        home = self.get(reverse("developments:home"))
+        self.assertNotIn('class="mobileBar"', home)
+        self.assertNotIn("has-mobileBar", home)
+
+    def test_bar_on_project_page(self):
+        self.assertIn('class="mobileBar"', self.get(self.project.get_absolute_url()))
+
+    def test_whatsapp_link_has_encoded_unit_and_page_url(self):
+        html = self.get(self.unit.get_absolute_url())
+        self.assertIn("https://wa.me/35797570036?text=Hello%2C%20I%27m%20interested%20in%20"
+                      "Apartment%20201%20%E2%80%94%20Livadia%20Apartments", html)
+        self.assertIn(quote("http://testserver" + self.unit.get_absolute_url(), safe=""), html)
+        self.assertIn('rel="noopener"', html)
+
+    def test_sold_unit_has_no_enquire_button(self):
+        self.unit.status = Property.Status.SOLD
+        self.unit.save()
+        html = self.get(self.unit.get_absolute_url())
+        self.assertIn('class="mobileBar"', html)
+        self.assertNotIn("Enquire about Apartment 201", html)
+
+    @override_settings(COMPANY_PHONE="", COMPANY_WHATSAPP="")
+    def test_empty_settings_hide_links(self):
+        html = self.get(self.unit.get_absolute_url())
+        self.assertNotIn("wa.me", html)
+        self.assertNotIn('href="tel:', html)
+        self.assertNotIn("header__quick", html)
+        self.assertIn("Enquire about Apartment 201", html)  # still enquirable
+        self.unit.status = Property.Status.SOLD
+        self.unit.save()
+        self.assertNotIn('class="mobileBar"', self.get(self.unit.get_absolute_url()))
+
+    def test_header_shortcuts(self):
+        html = self.get(reverse("developments:home"))
+        self.assertIn('href="tel:+35797570036" class="header__quickBtn" aria-label="Call us', html)
+        self.assertIn('href="https://wa.me/35797570036" class="header__quickBtn"', html)
+
+
+class ContactPageTests(TestCase):
+    @override_settings(
+        COMPANY_PHONE="+35797570036", COMPANY_WHATSAPP="35797570036",
+        COMPANY_EMAIL="info@example.com", COMPANY_ADDRESS="1 Main St, Larnaca",
+        COMPANY_MAPS_URL="https://maps.google.com/?q=x", COMPANY_HOURS="9-6",
+        COMPANY_LANGUAGES="English, Greek",
+    )
+    def test_details_shown(self):
+        html = self.client.get(reverse("developments:contact")).content.decode()
+        for text in ("tel:+35797570036", "https://wa.me/35797570036", "mailto:info@example.com",
+                     "1 Main St, Larnaca", "View on Google Maps", "9-6", "English, Greek",
+                     "We usually reply within one working day."):
+            self.assertIn(text, html)
+        self.assertEqual(html.count("<h1"), 1)
+
+    @override_settings(
+        COMPANY_PHONE="", COMPANY_WHATSAPP="", COMPANY_EMAIL="", COMPANY_ADDRESS="",
+        COMPANY_MAPS_URL="", COMPANY_HOURS="", COMPANY_LANGUAGES="",
+    )
+    def test_empty_details_hidden(self):
+        html = self.client.get(reverse("developments:contact")).content.decode()
+        for text in ("contactInfo__item", "View on Google Maps", "Languages spoken", "Opening hours"):
+            self.assertNotIn(text, html)
+        self.assertIn("We usually reply within one working day.", html)
+
+    def test_every_lead_form_has_privacy_notice_and_labels(self):
+        project = Project.objects.create(name="Livadia Apartments")
+        unit = Property.objects.create(project=project, name="Apartment 201")
+        pages = {
+            reverse("developments:home"): 3,      # home form + popup + footer
+            reverse("developments:contact"): 3,   # contact form + popup + footer
+            project.get_absolute_url(): 3,        # project form + popup + footer
+            unit.get_absolute_url(): 2,           # popup + footer
+        }
+        for url, forms in pages.items():
+            html = self.client.get(url).content.decode()
+            self.assertEqual(html.count('action="/leads/"'), forms, url)
+            notices = html.count("leadPrivacy") + html.count("footerForm__privacy")
+            self.assertEqual(notices, forms, url)
+        html = self.client.get(unit.get_absolute_url()).content.decode()
+        self.assertIn("About: <strong>Apartment 201 — Livadia Apartments</strong>", html)
+        self.assertIn('type="date" name="preferred_date"', html)
+        home = self.client.get(reverse("developments:home")).content.decode()
+        self.assertNotIn('name="preferred_date"', home)  # no viewing date off project/unit pages

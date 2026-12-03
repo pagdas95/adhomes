@@ -1,4 +1,6 @@
 import logging
+from urllib.parse import parse_qs
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,11 +13,27 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
+from .contact_links import whatsapp_url
 from .forms import LeadForm
 from .forms import ProjectUpdatesForm
 from .models import Lead, Project, Property
 
 logger = logging.getLogger(__name__)
+
+
+def mobile_bar_context(request, obj, label, *, is_sold=False):
+    """Context for the sticky mobile contact bar (includes/mobile_contact_bar.html)
+    on project and property pages. The WhatsApp message names the unit and
+    links back to this page (absolute URL built from the request)."""
+    page_url = request.build_absolute_uri(obj.get_absolute_url())
+    wa_url = whatsapp_url(f"Hello, I'm interested in {label} ({page_url})")
+    return {
+        "enquiry_label": label,
+        "enquiry_whatsapp_url": wa_url,
+        "enquiry_is_sold": is_sold,
+        # Sold units get Call + WhatsApp only; no bar if neither is set.
+        "show_mobile_bar": bool(not is_sold or settings.COMPANY_PHONE or wa_url),
+    }
 
 
 class HomeView(TemplateView):
@@ -76,6 +94,7 @@ class ProjectDetailView(DetailView):
             self.object.properties.select_related("property_type")
             .order_by("order", "name")
         )
+        ctx.update(mobile_bar_context(self.request, self.object, self.object.name))
         return ctx
 
 
@@ -102,6 +121,15 @@ class PropertyDetailView(DetailView):
         return Property.objects.select_related(
             "project", "property_type",
         ).prefetch_related("images", "amenities")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        prop = self.object
+        ctx.update(mobile_bar_context(
+            self.request, prop, f"{prop.name} — {prop.project.name}",
+            is_sold=prop.status == Property.Status.SOLD,
+        ))
+        return ctx
 
 
 class ContactView(TemplateView):
@@ -153,7 +181,11 @@ class LeadCreateView(View):
             logger.info("Dropped spam lead submission from %s", client_ip(request))
             return self.respond(ok=True, message=success)
 
-        lead = form.save()
+        lead = form.save(commit=False)
+        lead.source_url, utms = self.source_page()
+        for key, value in utms.items():
+            setattr(lead, key, value)
+        lead.save()
         self.notify(lead)
         return self.respond(ok=True, message=success)
 
@@ -184,6 +216,26 @@ class LeadCreateView(View):
         else:
             messages.error(self.request, message)
         return redirect(self.next_url())
+
+    UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign")
+
+    def source_page(self):
+        """(absolute URL, {utm_*: value}) of the page the form was sent from.
+
+        Every form posts `next` = the page's own path + query string, so UTM
+        parameters on a landing page are kept. Falls back to the Referer.
+        Only same-site URLs are accepted; values are truncated to fit.
+        """
+        url = ""
+        for candidate in (self.request.POST.get("next", ""), self.request.headers.get("referer", "")):
+            if candidate and url_has_allowed_host_and_scheme(
+                candidate, allowed_hosts={self.request.get_host()},
+            ):
+                url = self.request.build_absolute_uri(candidate)
+                break
+        query = parse_qs(urlsplit(url).query)
+        utms = {key: query.get(key, [""])[0][:150] for key in self.UTM_KEYS}
+        return url[:500], utms
 
     def next_url(self):
         url = self.request.POST.get("next", "")
@@ -216,14 +268,26 @@ class LeadCreateView(View):
         else:
             subject = f"New contact request from {lead.name}"
 
+        details = ""
+        if lead.source == Lead.Source.ENQUIRY:
+            viewing = lead.preferred_date.strftime("%d %B %Y") if lead.preferred_date else "-"
+            details = (
+                f"Preferred contact: {lead.get_contact_method_display()}\n"
+                f"Preferred viewing date: {viewing}\n"
+            )
+        utms = " / ".join(v for v in (lead.utm_source, lead.utm_medium, lead.utm_campaign) if v)
         body = (
             f"{about}"
             f"Source: {lead.get_source_display()}\n"
             f"Name: {lead.name or '-'}\n"
             f"Email: {lead.email}\n"
-            f"Phone: {lead.phone or '-'}\n\n"
-            f"Message:\n{lead.message or '-'}\n"
+            f"Phone: {lead.phone or '-'}\n"
+            f"{details}\n"
+            f"Message:\n{lead.message or '-'}\n\n"
+            f"Sent from: {lead.source_url or '-'}\n"
         )
+        if utms:
+            body += f"UTM (source / medium / campaign): {utms}\n"
         email = EmailMessage(
             subject=subject,
             body=body,

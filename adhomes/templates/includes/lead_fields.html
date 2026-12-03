@@ -1,0 +1,53 @@
+{% comment %}
+Visible fields shared by every enquiry form (popup, home, project, contact).
+Include inside the <form>, after lead_form_hidden.html.
+  modal      - true in the side popup (its grid/caption styles differ)
+  show_date  - true on project/property forms: adds the viewing date
+  button     - submit button text
+Labels wrap their inputs, so each field is labelled without needing an id
+(the same form can appear twice on a page).
+{% endcomment %}
+{% with cap=modal|yesno:"lh-12 fw-500 uppercase leadLabel,contactForm__caption leadLabel" %}
+<div class="leadFields{% if modal %} col-12{% endif %}">
+  <label class="contactForm__field leadField">
+    <span class="{{ cap }}">Full name</span>
+    {{ lead_form.name }}
+  </label>
+
+  <label class="contactForm__field leadField">
+    <span class="{{ cap }}">Phone</span>
+    {{ lead_form.phone }}
+  </label>
+
+  <label class="contactForm__field leadField">
+    <span class="{{ cap }}">Email</span>
+    {{ lead_form.email }}
+  </label>
+
+  <fieldset class="contactForm__field leadField leadChoices">
+    <legend class="{{ cap }}">Preferred contact method</legend>
+    <div class="leadChoices__options">
+      {% for radio in lead_form.contact_method %}
+        <label class="leadChoices__option">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  {% if show_date %}
+  <label class="contactForm__field leadField">
+    <span class="{{ cap }}">Preferred viewing date <span class="leadLabel__optional">(optional)</span></span>
+    {{ lead_form.preferred_date }}
+  </label>
+  {% endif %}
+
+  <label class="contactForm__field leadField">
+    <span class="{{ cap }}">Your message <span class="leadLabel__optional">(optional)</span></span>
+    {{ lead_form.message }}
+  </label>
+
+  <div class="leadField">
+    <button type="submit" class="button -md -dark-1 bg-accent-1 text-white col-12">{{ button|default:"SEND REQUEST" }}</button>
+    <p class="leadPrivacy">We'll only use your details to reply to your enquiry. See our <a href="{% url 'privacy' %}">Privacy Policy</a>.</p>
+  </div>
+</div>
+{% endwith %}

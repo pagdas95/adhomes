@@ -29,7 +29,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 
-<body>
+<body{% block body_class %}{% endblock %}>
   <div class="preloader js-preloader">
 
 
@@ -59,6 +59,9 @@
     {% include "includes/footer.html" %}
 
     {% include "includes/request_form.html" %}
+
+    {# Sticky mobile contact bar: project and property pages fill this block. #}
+    {% block mobile_bar %}{% endblock %}
   </main>
 
   {# Toast for lead forms. Also shows flash messages after a no-JS form redirect. #}

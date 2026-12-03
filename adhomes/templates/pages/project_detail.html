@@ -27,6 +27,9 @@
 </script>
 {% endblock %}
 
+{% block body_class %}{% if show_mobile_bar %} class="has-mobileBar"{% endif %}{% endblock %}
+{% block mobile_bar %}{% include "includes/mobile_contact_bar.html" %}{% endblock %}
+
 {% block content %}
 
     {# ============================ HERO ============================ #}
@@ -297,32 +300,9 @@
             <form method="post" action="{% url 'developments:lead_create' %}" class="contactForm js-lead-form">
               {% include "includes/lead_form_hidden.html" %}
               <input type="hidden" name="project" value="{{ project.pk }}">
+              <p class="leadAbout">About: <strong>{{ project.name }}</strong></p>
 
-              <div class="contactForm__field">
-                <div class="contactForm__caption">Name</div>
-                {{ lead_form.name }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">phone</div>
-                {{ lead_form.phone }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">email</div>
-                {{ lead_form.email }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">Your message</div>
-                {{ lead_form.message }}
-              </div>
-
-              <div class="mt-30">
-                <button type="submit" class="button -md -dark-1 bg-accent-1 text-white col-12">
-                  SEND REQUEST
-                </button>
-              </div>
+              {% include "includes/lead_fields.html" with show_date=True %}
             </form>
           </div>
         </div>

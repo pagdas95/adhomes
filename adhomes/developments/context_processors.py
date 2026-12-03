@@ -3,6 +3,8 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from .contact_links import phone_link
+from .contact_links import whatsapp_url
 from .forms import LeadForm
 from .forms import ProjectUpdatesForm
 
@@ -27,10 +29,13 @@ def company(request):
         "company": {
             "email": settings.COMPANY_EMAIL,
             "phone": settings.COMPANY_PHONE,
+            "phone_link": phone_link(),
             "whatsapp": settings.COMPANY_WHATSAPP,
+            "whatsapp_url": whatsapp_url(),
             "address": settings.COMPANY_ADDRESS,
             "maps_url": settings.COMPANY_MAPS_URL,
             "hours": settings.COMPANY_HOURS,
+            "languages": settings.COMPANY_LANGUAGES,
             "facebook_url": settings.COMPANY_FACEBOOK_URL,
             "instagram_url": settings.COMPANY_INSTAGRAM_URL,
             "reg_no": settings.COMPANY_REG_NO,

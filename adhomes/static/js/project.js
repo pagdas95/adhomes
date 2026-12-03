@@ -6,7 +6,10 @@
  * Without JavaScript they still post normally to the contact page.
  */
 (function () {
-  const FIELD_LABELS = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message' }
+  const FIELD_LABELS = {
+    name: 'Name', email: 'Email', phone: 'Phone', message: 'Message',
+    contact_method: 'Preferred contact method', preferred_date: 'Preferred viewing date',
+  }
   let toastTimer = null
 
   function showToast(text, isError) {

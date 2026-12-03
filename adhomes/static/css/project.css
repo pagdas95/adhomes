@@ -259,3 +259,274 @@
 .footerForm__privacy a {
   text-decoration: underline;
 }
+
+/* Screen-reader-only text (e.g. "opens in a new tab"). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.svgIcon {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Lead form fields (includes/lead_fields.html), roadmap 2.5
+   --------------------------------------------------------------------------- */
+.leadField {
+  display: block;
+}
+
+.leadFields > .leadField + .leadField {
+  margin-top: 30px;
+}
+
+.leadLabel {
+  display: block;
+}
+
+.leadLabel__optional {
+  font-weight: 400;
+  text-transform: none;
+}
+
+fieldset.leadChoices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend.leadLabel {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.contactForm__caption.leadLabel,
+legend.contactForm__caption {
+  font-size: 16px;
+}
+
+.leadChoices__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.leadChoices__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.contactForm .leadChoices__option input[type="radio"] {
+  -webkit-appearance: radio;
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--color-dark-1);
+}
+
+.leadPrivacy {
+  margin-top: 15px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.leadPrivacy a,
+.leadAbout a {
+  text-decoration: underline;
+}
+
+.leadAbout {
+  margin-bottom: 30px;
+}
+
+/* ---------------------------------------------------------------------------
+   Contact page details block (roadmap 2.4)
+   --------------------------------------------------------------------------- */
+.contactInfo {
+  margin-left: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactInfo__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(24, 29, 36, 0.15);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.contactInfo__label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contactInfo__item a {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--color-dark-1);
+  text-decoration: underline;
+}
+
+.contactInfo__reply {
+  font-size: 16px;
+}
+
+/* ---------------------------------------------------------------------------
+   Mobile header (roadmap 2.3). Desktop (>= 992px) is unchanged.
+   --------------------------------------------------------------------------- */
+.header__quick {
+  display: none;
+}
+
+.header__quickBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+
+.header__quickBtn:focus-visible,
+.header.-type-9 .header__menuBtn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (max-width: 991px) {
+  .header.-type-9 .header__quick {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 16px;
+  }
+}
+
+/* Phones: one compact row (logo, shortcuts, menu), about 64px tall. */
+@media (max-width: 767px) {
+  .header.-type-9 .header__container {
+    padding: 10px 8px 10px 20px;
+  }
+
+  .header.-type-9 .header__left > .header__logo {
+    order: 1;
+    max-width: 104px;
+  }
+
+  .header.-type-9 .header__left > .header__quick {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .header.-type-9 .header__left > .header__menuBtn {
+    order: 3;
+    width: 44px;
+    height: 44px;
+    margin-left: 4px;
+  }
+
+  .menu.-top-header {
+    padding-top: 84px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Sticky mobile contact bar (includes/mobile_contact_bar.html), roadmap 2.2.
+   Only on project/property pages (body.has-mobileBar), below 992px.
+   --------------------------------------------------------------------------- */
+.mobileBar {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  :root {
+    --mobileBar-height: 60px;
+  }
+
+  .mobileBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 450; /* under the open menu (500) and request form (5000) */
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    padding-bottom: env(safe-area-inset-bottom);
+    background-color: var(--color-dark-1);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  .mobileBar__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--mobileBar-height);
+    padding: 0 8px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff; /* on #181D24: 16.93:1 */
+    background-color: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .mobileBar__item + .mobileBar__item {
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .mobileBar__item.-primary {
+    color: var(--color-dark-1); /* on #C29F7B: 6.89:1, as the Phase 1 buttons */
+    background-color: var(--color-accent-1);
+  }
+
+  .mobileBar__item:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+
+  .mobileBar__item.-primary:focus-visible {
+    outline-color: var(--color-dark-1);
+  }
+
+  /* Keep page and footer content, and the other fixed widgets, clear of it. */
+  body.has-mobileBar {
+    padding-bottom: calc(var(--mobileBar-height) + env(safe-area-inset-bottom));
+  }
+
+  body.has-mobileBar .toTopButton {
+    bottom: calc(var(--mobileBar-height) + env(safe-area-inset-bottom) + 16px);
+  }
+
+  body.has-mobileBar .cookieBanner,
+  body.has-mobileBar .toast {
+    bottom: calc(var(--mobileBar-height) + env(safe-area-inset-bottom) + 12px);
+  }
+}

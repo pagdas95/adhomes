@@ -244,6 +244,8 @@ COMPANY_WHATSAPP = env("COMPANY_WHATSAPP", default="")
 COMPANY_ADDRESS = env("COMPANY_ADDRESS", default="Larnaca, Cyprus")
 COMPANY_MAPS_URL = env("COMPANY_MAPS_URL", default="")
 COMPANY_HOURS = env("COMPANY_HOURS", default="9:00 — 18:00")
+# Comma-separated, e.g. "English, Greek"; shown on the contact page.
+COMPANY_LANGUAGES = env("COMPANY_LANGUAGES", default="")
 COMPANY_FACEBOOK_URL = env("COMPANY_FACEBOOK_URL", default="")
 COMPANY_INSTAGRAM_URL = env("COMPANY_INSTAGRAM_URL", default="")
 COMPANY_REG_NO = env("COMPANY_REG_NO", default="")

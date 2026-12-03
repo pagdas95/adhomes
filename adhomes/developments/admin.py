@@ -226,20 +226,31 @@ class PropertyAdmin(admin.ModelAdmin):
 # ---------------------------------------------------------------------------
 @admin.register(Lead)
 class LeadAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "phone", "source", "project", "property", "status", "created")
+    list_display = (
+        "created", "name", "email", "phone", "project", "property",
+        "contact_method", "preferred_date", "source", "status",
+    )
     # Email is a link too: "notify me" sign-ups have no name.
-    list_display_links = ("name", "email")
+    list_display_links = ("created", "name", "email")
     list_editable = ("status",)
-    list_filter = ("source", "status", "created", "project")
-    search_fields = ("name", "email", "phone", "message")
-    readonly_fields = ("source", "name", "email", "phone", "project", "property",
-                       "preferred_date", "message", "created")
+    list_filter = ("status", "source", "project", "contact_method", "created")
+    search_fields = ("name", "email", "phone")
+    list_select_related = ("project", "property")
+    date_hierarchy = "created"
+    readonly_fields = (
+        "source", "name", "email", "phone", "contact_method", "project", "property",
+        "preferred_date", "message", "created",
+        "source_url", "utm_source", "utm_medium", "utm_campaign",
+    )
     fieldsets = (
         ("Request", {
             "fields": (
-                "source", "name", "email", "phone",
+                "source", "name", "email", "phone", "contact_method",
                 "project", "property", "preferred_date", "message", "created",
             ),
+        }),
+        ("Where it came from", {
+            "fields": ("source_url", "utm_source", "utm_medium", "utm_campaign"),
         }),
         ("Handling", {"fields": ("status",)}),
     )

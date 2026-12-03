@@ -399,6 +399,11 @@ class Lead(models.Model):
         ENQUIRY = "enquiry", "Enquiry / viewing request"
         PROJECT_UPDATES = "project_updates", "Notify me about new projects"
 
+    class ContactMethod(models.TextChoices):
+        WHATSAPP = "whatsapp", "WhatsApp"
+        PHONE = "phone", "Phone"
+        EMAIL = "email", "Email"
+
     source = models.CharField(
         max_length=20,
         choices=Source.choices,
@@ -425,8 +430,20 @@ class Lead(models.Model):
         blank=True,
     )
 
-    preferred_date = models.DateField(null=True, blank=True)
+    contact_method = models.CharField(
+        "preferred contact method",
+        max_length=10,
+        choices=ContactMethod.choices,
+        default=ContactMethod.WHATSAPP,
+    )
+    preferred_date = models.DateField("preferred viewing date", null=True, blank=True)
     message = models.TextField(blank=True)
+
+    # Where the form was sent from, captured server-side (see LeadCreateView).
+    source_url = models.CharField("source page", max_length=500, blank=True)
+    utm_source = models.CharField(max_length=150, blank=True)
+    utm_medium = models.CharField(max_length=150, blank=True)
+    utm_campaign = models.CharField(max_length=150, blank=True)
 
     status = models.CharField(
         max_length=20,

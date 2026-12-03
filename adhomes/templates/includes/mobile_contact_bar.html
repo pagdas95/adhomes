@@ -1,0 +1,24 @@
+{% comment %}
+Sticky contact bar for phones/tablets (< 992px) on project and property pages.
+Context from views.mobile_bar_context. Sold units: Call + WhatsApp only.
+"Enquire" opens the side request form, which already carries the project/unit.
+{% endcomment %}
+{% if show_mobile_bar %}
+<nav class="mobileBar" aria-label="Contact us about {{ enquiry_label }}">
+  {% if company.phone_link %}
+    <a class="mobileBar__item" href="tel:{{ company.phone_link }}" aria-label="Call us on {{ company.phone }}">
+      {% include "includes/icons/phone.svg" %}<span>Call</span>
+    </a>
+  {% endif %}
+  {% if enquiry_whatsapp_url %}
+    <a class="mobileBar__item" href="{{ enquiry_whatsapp_url }}" target="_blank" rel="noopener" aria-label="WhatsApp us about {{ enquiry_label }} (opens in a new tab)">
+      {% include "includes/icons/whatsapp.svg" %}<span>WhatsApp</span>
+    </a>
+  {% endif %}
+  {% if not enquiry_is_sold %}
+    <button type="button" class="mobileBar__item -primary js-toggle-requestForm" aria-label="Enquire about {{ enquiry_label }}">
+      <span>Enquire</span>
+    </button>
+  {% endif %}
+</nav>
+{% endif %}
