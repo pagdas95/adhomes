@@ -1,0 +1,4 @@
+{% comment %}
+One social link. Params: url (may be empty), network ("Facebook"), extra (classes), text (optional visible text).
+Empty url: still shown, href="#" and js-social-placeholder (project.js stops the click).
+{% endcomment %}{% if url %}<a href="{{ url }}"{% if extra %} class="{{ extra }}"{% endif %} target="_blank" rel="noopener" aria-label="A.D Homeshelter on {{ network }} (opens in a new tab)">{{ text }}</a>{% else %}<a href="#" class="{% if extra %}{{ extra }} {% endif %}js-social-placeholder" aria-label="A.D Homeshelter on {{ network }} (coming soon)">{{ text }}</a>{% endif %}

@@ -1,15 +1,15 @@
 {% extends "pages/legal/_layout.html" %}
 
 {% block title %}Privacy Policy — A.D HOMESHELTER LTD{% endblock %}
-{% block meta_description %}How A.D Homeshelter Ltd collects, uses and protects personal data submitted through adhomeshelder.com, and your rights under the GDPR.{% endblock %}
+{% block meta_description %}How A.D Homeshelter Ltd collects, uses and protects personal data submitted through {{ company.site_domain }}, and your rights under the GDPR.{% endblock %}
 
 {% block legal_heading %}Privacy policy{% endblock %}
 {% block legal_breadcrumb %}Privacy Policy{% endblock %}
 
 {% block legal_body %}
 <h2>1. Who we are</h2>
-<p>This website, adhomeshelder.com, is operated by <strong>A.D Homeshelter Ltd</strong>, a property development company registered in Cyprus (company registration number [PLACEHOLDER: registration number]), with its registered office at [PLACEHOLDER: registered address], Larnaca, Cyprus.</p>
-<p>A.D Homeshelter Ltd is the <strong>data controller</strong> for the personal data described in this policy. You can contact us about anything in this policy at <a href="mailto:info@adhomeshelder.com">info@adhomeshelder.com</a> or by phone on <a href="tel:+35797570036">+357 97 570036</a>.</p>
+<p>This website, {{ company.site_domain }}, is operated by <strong>A.D Homeshelter Ltd</strong>, a property development company registered in Cyprus{% if company.reg_no %} (company registration number {{ company.reg_no }}){% endif %}{% if company.registered_address %}, with its registered office at {{ company.registered_address }}{% endif %}.</p>
+<p>A.D Homeshelter Ltd is the <strong>data controller</strong> for the personal data described in this policy. {% if company.email or company.phone %}You can contact us about anything in this policy{% if company.email %} at <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}{% if company.email and company.phone %} or{% endif %}{% if company.phone %} by phone on <a href="tel:{{ company.phone }}">{{ company.phone }}</a>{% endif %}.{% endif %}</p>
 
 <h2>2. What personal data we collect</h2>
 <p>We only collect personal data that you choose to give us through the forms on this website (the contact form, the “Have a question?” forms and the request popup):</p>
@@ -40,14 +40,14 @@
 </ul>
 
 <h2>5. How long we keep it</h2>
-<p>We keep enquiry and viewing-request records for [PLACEHOLDER: retention period, e.g. 24 months] after our last contact with you, unless you become a customer, in which case we keep the records needed for the sale for as long as required by Cyprus law (for example, tax and accounting obligations). Server logs are kept for [PLACEHOLDER: log retention period]. After that, data is deleted or anonymised.</p>
+<p>We keep enquiry and viewing-request records for 24 months after our last contact with you, unless you become a customer, in which case we keep the records needed for the sale for as long as required by Cyprus law (for example, tax and accounting obligations). Server logs are kept for 90 days. After that, data is deleted or anonymised.</p>
 
 <h2>6. Who we share it with</h2>
 <p><strong>We do not sell or rent your personal data.</strong> We only share it where needed to respond to you and to run this website, with service providers acting on our behalf under appropriate agreements:</p>
 <ul>
-  <li>our website hosting provider ([PLACEHOLDER: hosting provider and server location]);</li>
-  <li>our email providers, which deliver form notifications to our team ([PLACEHOLDER: email providers]);</li>
-  <li>our error-monitoring service, which may receive technical data if a page fails ([PLACEHOLDER: provider, e.g. Sentry, EU region]);</li>
+  <li>our website hosting provider (DigitalOcean, server located in Frankfurt, Germany);</li>
+  <li>our email provider, Network Solutions, for our mailbox and for website notification emails. Network Solutions may process data outside the EU; where it does, the transfer is covered by the provider's standard data-protection safeguards;</li>
+  <li>our error-monitoring service, Sentry (EU data region, Germany), which may receive technical data if a page fails;</li>
   <li>Google Fonts, which provides the website's typeface: when a page loads, your browser requests the font from Google's servers, which receive your IP address. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.</li>
 </ul>
 <p>We may also disclose data where required by law, or to protect our legal rights. If any provider processes data outside the European Economic Area, we make sure appropriate safeguards are in place, such as the European Commission's Standard Contractual Clauses.</p>
@@ -66,7 +66,7 @@
 </ul>
 
 <h2>8. How to exercise your rights</h2>
-<p>Email us at <a href="mailto:info@adhomeshelder.com">info@adhomeshelder.com</a> with your request. We may need to confirm your identity before acting on it. We will reply within one month, as required by the GDPR (this can be extended in complex cases, in which case we will tell you why).</p>
+<p>{% if company.email %}Email us at <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% else %}Contact us{% endif %} with your request. We may need to confirm your identity before acting on it. We will reply within one month, as required by the GDPR (this can be extended in complex cases, in which case we will tell you why).</p>
 
 <h2>9. Security</h2>
 <p>The website is served only over encrypted HTTPS connections, and access to submitted enquiries is restricted to authorised staff. No method of transmission over the internet is completely secure, but we take reasonable technical and organisational measures to protect your data.</p>

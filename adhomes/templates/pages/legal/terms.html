@@ -1,14 +1,14 @@
 {% extends "pages/legal/_layout.html" %}
 
 {% block title %}Terms of Use — A.D HOMESHELTER LTD{% endblock %}
-{% block meta_description %}Terms of use for adhomeshelder.com, the website of A.D Homeshelter Ltd, property developer in Larnaca, Cyprus.{% endblock %}
+{% block meta_description %}Terms of use for {{ company.site_domain }}, the website of A.D Homeshelter Ltd, property developer in Larnaca, Cyprus.{% endblock %}
 
 {% block legal_heading %}Terms of use{% endblock %}
 {% block legal_breadcrumb %}Terms of Use{% endblock %}
 
 {% block legal_body %}
 <h2>1. About these terms</h2>
-<p>These terms apply to your use of adhomeshelder.com (the “website”), operated by <strong>A.D Homeshelter Ltd</strong>, a company registered in Cyprus (registration number [PLACEHOLDER: registration number]), registered office [PLACEHOLDER: registered address], Larnaca, Cyprus. By using the website you accept these terms. If you do not agree, please do not use the website.</p>
+<p>These terms apply to your use of {{ company.site_domain }} (the “website”), operated by <strong>A.D Homeshelter Ltd</strong>, a company registered in Cyprus{% if company.reg_no %} (registration number {{ company.reg_no }}){% endif %}{% if company.registered_address %}, registered office {{ company.registered_address }}{% endif %}. By using the website you accept these terms. If you do not agree, please do not use the website.</p>
 
 <h2>2. Information only — not an offer</h2>
 <p>The content of this website is provided for general information. Property descriptions, floor plans, areas, images, visualisations, prices, specifications and availability are indicative, may change at any time without notice and may differ from the finished property.</p>
@@ -36,5 +36,5 @@
 <p>These terms are governed by the laws of the Republic of Cyprus, and the courts of Cyprus have exclusive jurisdiction over any dispute arising from them or from the use of the website.</p>
 
 <h2>10. Contact</h2>
-<p>Questions about these terms can be sent to <a href="mailto:info@adhomeshelder.com">info@adhomeshelder.com</a>.</p>
+{% if company.email %}<p>Questions about these terms can be sent to <a href="mailto:{{ company.email }}">{{ company.email }}</a>.</p>{% endif %}
 {% endblock %}

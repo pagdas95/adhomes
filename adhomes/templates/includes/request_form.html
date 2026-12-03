@@ -13,7 +13,7 @@
       <h3 class="requestForm__title"><span class="text-accent-1">Get in</span><br> touch</h3>
 
       {% if property.pk %}
-        <p class="mt-15">About: <strong>{{ property.name }}</strong> — {{ property.project.name }}</p>
+        <p class="mt-15">About: <strong>{{ property.name }} — {{ property.project.name }}</strong></p>
       {% elif project.pk %}
         <p class="mt-15">About: <strong>{{ project.name }}</strong></p>
       {% endif %}
@@ -26,34 +26,11 @@
           <input type="hidden" name="project" value="{{ project.pk }}">
         {% endif %}
 
-        <div class="col-12">
-          <div class="contactForm__field">
-            <div class="lh-12 fw-500 uppercase">Full name</div>
-            {{ lead_form.name }}
-          </div>
-        </div>
-        <div class="col-12">
-          <div class="contactForm__field">
-            <div class="lh-12 fw-500 uppercase">phone</div>
-            {{ lead_form.phone }}
-          </div>
-        </div>
-        <div class="col-12">
-          <div class="contactForm__field">
-            <div class="lh-12 fw-500 uppercase">E-MAIL</div>
-            {{ lead_form.email }}
-          </div>
-        </div>
-
-        <div class="col-12">
-          <div class="contactForm__field">
-            <div class="lh-12 fw-500 uppercase">YOUR MESSAGE</div>
-            {{ lead_form.message }}
-          </div>
-        </div>
-        <div class="col-12">
-          <button type="submit" class="button -md -dark-1 bg-accent-1 text-white col-12">submit</button>
-        </div>
+        {% if property.pk or project.pk %}
+          {% include "includes/lead_fields.html" with modal=True show_date=True button="SUBMIT" %}
+        {% else %}
+          {% include "includes/lead_fields.html" with modal=True button="SUBMIT" %}
+        {% endif %}
       </form>
     </div>
   </div>

@@ -2,7 +2,7 @@
 <header class="header -type-9 js-header">
   <div data-anim="fade delay-3" class="header__container">
     <div class="header__left">
-      <button class="header__menuBtn js-menu-button">
+      <button class="header__menuBtn js-menu-button" aria-label="Menu">
         <i></i>
       </button>
 
@@ -10,16 +10,30 @@
         <img src="{% static 'images/general/ad_homeshelter_white_75_percent_smaller.svg' %}" style="max-width: 75%;" alt="A.D Homeshelter logo">
         <img src="{% static 'images/general/ad_homeshelter_black_75_percent_smaller.svg' %}" style="max-width: 70%;" alt="A.D Homeshelter logo">
       </a>
+
+      {# Phone / WhatsApp shortcuts, shown below 992px only (project.css). #}
+      {% if company.phone_link or company.whatsapp_url %}
+      <div class="header__quick">
+        {% if company.phone_link %}
+          <a href="tel:{{ company.phone_link }}" class="header__quickBtn" aria-label="Call us on {{ company.phone }}">{% include "includes/icons/phone.svg" %}</a>
+        {% endif %}
+        {% if company.whatsapp_url %}
+          <a href="{{ company.whatsapp_url }}" class="header__quickBtn" target="_blank" rel="noopener" aria-label="WhatsApp us (opens in a new tab)">{% include "includes/icons/whatsapp.svg" %}</a>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
 
     <div class="header__right">
+      {% if company.phone_link %}
       <div class="header__number xl:d-none">
-        <a href="tel:+35797570036">+35797570036</a>
+        <a href="tel:{{ company.phone_link }}">{{ company.phone }}</a>
       </div>
+      {% endif %}
 
       <div class="header__socials">
-        <a href="#" class="icon-facebook"></a>
-        <a href="#" class="icon-instagram"></a>
+        {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}
+        {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="icon-instagram" text="" %}
       </div>
 
       <button class="header__button button -md -dark-1 text-white js-toggle-requestForm">
@@ -46,6 +60,11 @@
       </div>
       <div class="menuNav__item">
         <a href="{% url 'developments:contact' %}">CONTACT US</a>
+      </div>
+      {# Phones only (project.css): the header has no room for these there. #}
+      <div class="menuNav__socials">
+        {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}
+        {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="icon-instagram" text="" %}
       </div>
     </div>
   </div>

@@ -6,7 +6,10 @@
  * Without JavaScript they still post normally to the contact page.
  */
 (function () {
-  const FIELD_LABELS = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message' }
+  const FIELD_LABELS = {
+    name: 'Name', email: 'Email', phone: 'Phone', message: 'Message',
+    contact_method: 'Preferred contact method', preferred_date: 'Preferred viewing date',
+  }
   let toastTimer = null
 
   function showToast(text, isError) {
@@ -69,3 +72,11 @@
     }
   })
 })()
+
+/*
+ * Social icons with no URL set yet (COMPANY_FACEBOOK_URL / COMPANY_INSTAGRAM_URL
+ * empty) render with href="#": stop the click so the page doesn't jump to the top.
+ */
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.js-social-placeholder')) e.preventDefault()
+})

@@ -32,9 +32,9 @@
         <div class="row justify-center">
           <div class="col-xl-8 col-lg-10">
             <div class="legal">
-              <p class="legal__meta">Last updated: [PLACEHOLDER: date]</p>
+              {% if company.legal_last_updated %}<p class="legal__meta">Last updated: {{ company.legal_last_updated|date:"j F Y"|default:company.legal_last_updated }}</p>{% endif %}
 
-              <p class="legal__note"><em>This document is a general template. It should be reviewed by a qualified legal professional familiar with Cyprus and EU law before being relied on. Items marked [PLACEHOLDER] must be completed.</em></p>
+              {# Developer note: this is a general template. Have it reviewed by a qualified legal professional familiar with Cyprus and EU law before relying on it. #}
 
               {% block legal_body %}{% endblock %}
 

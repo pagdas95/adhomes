@@ -55,7 +55,7 @@
                     <div class="hero__subtitle">LIVADIA, LARNACA • UNDER CONSTRUCTION</div>
                     <h1 class="hero__title">Modern Living<br class="md:d-none"> In Livadia</h1>
                     <div class="d-flex">
-                      <a href="#" class="hero__button button -md -accent-1 bg-white text-dark-1">VIEW PROJECT</a>
+                      <a href="{% url 'developments:project_list' %}" class="hero__button button -md -accent-1 bg-white text-dark-1">VIEW PROJECT</a>
                     </div>
                   </div>
                 </div>
@@ -164,7 +164,7 @@
             </div>
             {% empty %}
             <div class="swiper-slide">
-              <a href="#" class="imageCard -type-2 hover-btn-explore">
+              <a href="{% url 'developments:property_list' %}" class="imageCard -type-2 hover-btn-explore">
                 <div class="imageCard__image relative ratio ratio-45:55">
                   <img src="{% static 'images/imageSlider/2/doubleroom.png' %}" alt="image" class="img-ratio">
                   <div class="hover-btn-explore__item">
@@ -323,7 +323,7 @@
                     <h4 class="text-18 fw-500 uppercase mb-30">LIVADIA RESIDENCES</h4>
                     <p class="text-18 sm:text-16">A contemporary residential development currently under construction in Livadia, offering modern apartments designed around comfort, functionality and everyday living.</p>
                     <div class="d-flex mt-30">
-                      <a href="#" class="button -md -accent-1 bg-accent-1 text-white">VIEW PROJECT</a>
+                      <a href="{% url 'developments:project_list' %}" class="button -md -accent-1 bg-accent-1 text-white">VIEW PROJECT</a>
                     </div>
                   </div>
                   {% endfor %}
@@ -431,31 +431,7 @@
           <div class="col-xl-6 col-lg-8 col-md-10">
             <form method="post" action="{% url 'developments:lead_create' %}" class="contactForm js-lead-form">
               {% include "includes/lead_form_hidden.html" %}
-              <div class="contactForm__field">
-                <div class="contactForm__caption">Name</div>
-                {{ lead_form.name }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">phone</div>
-                {{ lead_form.phone }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">email</div>
-                {{ lead_form.email }}
-              </div>
-
-              <div class="contactForm__field mt-30">
-                <div class="contactForm__caption">Your message</div>
-                {{ lead_form.message }}
-              </div>
-
-              <div class="mt-30">
-                <button type="submit" class="button -md -dark-1 bg-accent-1 text-white col-12">
-                  SEND REQUEST
-                </button>
-              </div>
+              {% include "includes/lead_fields.html" %}
             </form>
           </div>
         </div>

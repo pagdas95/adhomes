@@ -4,6 +4,9 @@
 {% block title %}{{ property.meta_title|default:property.name }} — {{ property.project.name }}{% endblock %}
 {% block meta_description %}{{ property.meta_description|default:property.description|truncatechars:160 }}{% endblock %}
 
+{% block body_class %}{% if show_mobile_bar %} class="has-mobileBar"{% endif %}{% endblock %}
+{% block mobile_bar %}{% include "includes/mobile_contact_bar.html" %}{% endblock %}
+
 {% block content %}
 
     {# ============================ HERO ============================ #}
@@ -103,29 +106,30 @@
 
           <div class="col-lg-3 col-6">
             <div data-anim="slide-left delay-1" class="numberCard -type-1">
-              <div class="numberCard__number">{% if property.internal_area %}{{ property.internal_area|floatformat:0 }}{% else %}—{% endif %}</div>
-              <div class="numberCard__title">AREA M2</div>
+              {# Large faint number is a decorative watermark; the readable value is .numberCard__value. #}
+              <div class="numberCard__number" aria-hidden="true">{% if property.internal_area %}{{ property.internal_area|floatformat:0 }}{% else %}—{% endif %}</div>
+              <div class="numberCard__title">AREA M2<span class="numberCard__value">{% if property.internal_area %}{{ property.internal_area|floatformat:0 }}{% else %}—{% endif %}</span></div>
             </div>
           </div>
 
           <div class="col-lg-3 col-6">
             <div data-anim="slide-left delay-1" class="numberCard -type-1">
-              <div class="numberCard__number">{{ property.floor|default:"—" }}</div>
-              <div class="numberCard__title">FLOOR</div>
+              <div class="numberCard__number" aria-hidden="true">{{ property.floor|default:"—" }}</div>
+              <div class="numberCard__title">FLOOR<span class="numberCard__value">{{ property.floor|default:"—" }}</span></div>
             </div>
           </div>
 
           <div class="col-lg-3 col-6">
             <div data-anim="slide-left delay-1" class="numberCard -type-1">
-              <div class="numberCard__number">{{ property.bedrooms }}</div>
-              <div class="numberCard__title">BEDROOMS</div>
+              <div class="numberCard__number" aria-hidden="true">{{ property.bedrooms }}</div>
+              <div class="numberCard__title">BEDROOMS<span class="numberCard__value">{{ property.bedrooms }}</span></div>
             </div>
           </div>
 
           <div class="col-lg-3 col-6">
             <div data-anim="slide-left delay-1" class="numberCard -type-1">
-              <div class="numberCard__number">{{ property.bathrooms }}</div>
-              <div class="numberCard__title">BATHROOMS</div>
+              <div class="numberCard__number" aria-hidden="true">{{ property.bathrooms }}</div>
+              <div class="numberCard__title">BATHROOMS<span class="numberCard__value">{{ property.bathrooms }}</span></div>
             </div>
           </div>
 
@@ -209,9 +213,10 @@
     </section>
     {% endif %}
 
-    {# ==================== FLOOR PLAN (no tabs) ==================== #}
+    {# ============ FLOOR PLAN (only if set) + KEY FACTS / CTA ============ #}
     <section class="layout-pt-lg layout-pb-lg">
       <div data-anim-wrap class="container">
+        {% if property.floor_plan %}
         <div data-anim="slide-up delay-1" class="row y-gap-30 justify-between items-center">
           <div class="col-auto">
             <h2 class="text-62 md:text-38 uppercase fw-500">
@@ -221,22 +226,17 @@
             </h2>
           </div>
         </div>
+        {% endif %}
 
-        <div data-anim="slide-up delay-2" class="row justify-between pt-60 md:pt-30">
+        <div data-anim="slide-up delay-2" class="row justify-between{% if property.floor_plan %} pt-60 md:pt-30{% endif %}">
+          {% if property.floor_plan %}
           <div class="col-xl-7">
-            {% if property.floor_plan %}
-              <img src="{{ property.floor_plan.url }}" alt="Floor plan for {{ property.name }}">
-            {% else %}
-              <img src="{% static 'images/tabs/2/map4.png' %}" alt="Floor plan">
-            {% endif %}
+            <img src="{{ property.floor_plan.url }}" alt="Floor plan for {{ property.name }}">
           </div>
+          {% endif %}
 
           <div class="col-xl-4">
-            {% if property.description %}
-              <p class="mb-60 md:mb-30 md:mt-30">{{ property.description|truncatewords:40 }}</p>
-            {% endif %}
-
-            <div class="">
+            <div class="{% if property.floor_plan %}md:mt-30{% endif %}">
               <div class="d-flex justify-between border-bottom-accent-2 pb-15 mb-15">
                 <div class="">BEDROOMS</div>
                 <div class="">{{ property.bedrooms }}</div>
@@ -269,9 +269,19 @@
             </a>
             {% endif %}
 
+            {% if property.status == "sold" %}
+            <div class="propertySold mt-15" role="status">
+              <div class="propertySold__label">Sold</div>
+              <p class="propertySold__text">This unit has been sold.</p>
+              <a href="{% url 'developments:property_list' %}" class="button -md -outline-dark-1 text-dark-1 col-12 mt-15">
+                See available units
+              </a>
+            </div>
+            {% else %}
             <button class="button -md -dark-1 bg-accent-1 text-white mt-15 col-12 js-toggle-requestForm">
               REQUEST A VIEWING
             </button>
+            {% endif %}
           </div>
         </div>
       </div>
