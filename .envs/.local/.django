@@ -12,3 +12,21 @@ REDIS_URL=redis://redis:6379/0
 # Flower
 CELERY_FLOWER_USER=debug
 CELERY_FLOWER_PASSWORD=debug
+
+# Company details (one source for templates; empty = hidden on the site)
+# ------------------------------------------------------------------------------
+# Public base URL. Change this (not templates) when the domain moves.
+SITE_URL=https://adhomeshelder.com
+COMPANY_EMAIL=info@adhomeshelder.com
+COMPANY_PHONE=+35797570036
+COMPANY_WHATSAPP=
+COMPANY_ADDRESS=Larnaca, Cyprus
+COMPANY_MAPS_URL=
+COMPANY_HOURS=9:00 — 18:00
+COMPANY_FACEBOOK_URL=
+COMPANY_INSTAGRAM_URL=
+COMPANY_REG_NO=
+# Full registered office address, e.g. "1 Example St, 6000 Larnaca, Cyprus". Empty = hidden.
+COMPANY_REGISTERED_ADDRESS=
+# "Last updated" date shown on the legal pages (YYYY-MM-DD). Empty = hidden.
+LEGAL_LAST_UPDATED=2026-12-03

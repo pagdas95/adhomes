@@ -1,7 +1,7 @@
 {% extends "pages/legal/_layout.html" %}
 
 {% block title %}Cookie Policy — A.D HOMESHELTER LTD{% endblock %}
-{% block meta_description %}The cookies used on adhomeshelder.com: essential cookies only, no analytics, advertising or tracking cookies.{% endblock %}
+{% block meta_description %}The cookies used on {{ company.site_domain }}: essential cookies only, no analytics, advertising or tracking cookies.{% endblock %}
 
 {% block legal_heading %}Cookie policy{% endblock %}
 {% block legal_breadcrumb %}Cookie Policy{% endblock %}
@@ -11,7 +11,7 @@
 <p>Cookies are small text files that a website stores in your browser. They let the site remember information between pages or visits, for example that a form you are filling in really came from our site.</p>
 
 <h2>2. The cookies we use</h2>
-<p>adhomeshelder.com, operated by A.D Homeshelter Ltd, uses <strong>essential cookies only</strong>. They are strictly necessary for the website and its forms to work, so under EU and Cyprus law they do not require your consent.</p>
+<p>{{ company.site_domain }}, operated by A.D Homeshelter Ltd, uses <strong>essential cookies only</strong>. They are strictly necessary for the website and its forms to work, so under EU and Cyprus law they do not require your consent.</p>
 
 <div class="legal__table">
   <table>
@@ -58,5 +58,5 @@
 </ul>
 
 <h2>5. Contact</h2>
-<p>Questions about this policy can be sent to <a href="mailto:info@adhomeshelder.com">info@adhomeshelder.com</a>.</p>
+{% if company.email %}<p>Questions about this policy can be sent to <a href="mailto:{{ company.email }}">{{ company.email }}</a>.</p>{% endif %}
 {% endblock %}

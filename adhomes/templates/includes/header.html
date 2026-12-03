@@ -17,10 +17,12 @@
         <a href="tel:+35797570036">+35797570036</a>
       </div>
 
+      {% if company.facebook_url or company.instagram_url %}
       <div class="header__socials">
-        <a href="#" class="icon-facebook"></a>
-        <a href="#" class="icon-instagram"></a>
+        {% if company.facebook_url %}<a href="{{ company.facebook_url }}" class="icon-facebook" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Facebook (opens in a new tab)"></a>{% endif %}
+        {% if company.instagram_url %}<a href="{{ company.instagram_url }}" class="icon-instagram" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Instagram (opens in a new tab)"></a>{% endif %}
       </div>
+      {% endif %}
 
       <button class="header__button button -md -dark-1 text-white js-toggle-requestForm">
         CONTACT US

@@ -395,6 +395,17 @@ class Lead(models.Model):
         CONTACTED = "contacted", "Contacted"
         COMPLETED = "completed", "Completed"
 
+    class Source(models.TextChoices):
+        ENQUIRY = "enquiry", "Enquiry / viewing request"
+        PROJECT_UPDATES = "project_updates", "Notify me about new projects"
+
+    source = models.CharField(
+        max_length=20,
+        choices=Source.choices,
+        default=Source.ENQUIRY,
+        db_index=True,
+        help_text="Which form the lead came from.",
+    )
     name = models.CharField(max_length=150)
     email = models.EmailField()
     phone = models.CharField(max_length=50, blank=True)

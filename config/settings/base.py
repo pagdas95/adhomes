@@ -205,6 +205,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "adhomes.users.context_processors.allauth_settings",
                 "adhomes.developments.context_processors.lead_form",
+                "adhomes.developments.context_processors.company",
             ],
         },
     },
@@ -231,6 +232,26 @@ CSRF_COOKIE_HTTPONLY = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
 
+# COMPANY
+# ------------------------------------------------------------------------------
+# Single source of company details, exposed to templates as `company` by
+# adhomes.developments.context_processors.company. Empty values are hidden.
+# SITE_URL is the public base URL; change it (not templates) when the domain moves.
+SITE_URL = env("SITE_URL", default="https://adhomeshelder.com").rstrip("/")
+COMPANY_EMAIL = env("COMPANY_EMAIL", default="info@adhomeshelder.com")
+COMPANY_PHONE = env("COMPANY_PHONE", default="+35797570036")
+COMPANY_WHATSAPP = env("COMPANY_WHATSAPP", default="")
+COMPANY_ADDRESS = env("COMPANY_ADDRESS", default="Larnaca, Cyprus")
+COMPANY_MAPS_URL = env("COMPANY_MAPS_URL", default="")
+COMPANY_HOURS = env("COMPANY_HOURS", default="9:00 — 18:00")
+COMPANY_FACEBOOK_URL = env("COMPANY_FACEBOOK_URL", default="")
+COMPANY_INSTAGRAM_URL = env("COMPANY_INSTAGRAM_URL", default="")
+COMPANY_REG_NO = env("COMPANY_REG_NO", default="")
+# Full registered office address for the legal pages; empty hides the clause.
+COMPANY_REGISTERED_ADDRESS = env("COMPANY_REGISTERED_ADDRESS", default="")
+# "Last updated" date on the legal pages (YYYY-MM-DD); empty hides the line.
+LEGAL_LAST_UPDATED = env("LEGAL_LAST_UPDATED", default="")
+
 # EMAIL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
@@ -243,7 +264,7 @@ EMAIL_TIMEOUT = 5
 # https://docs.djangoproject.com/en/dev/ref/settings/#default-from-email
 DEFAULT_FROM_EMAIL = env(
     "DJANGO_DEFAULT_FROM_EMAIL",
-    default='"A.D Homeshelter" <info@adhomeshelder.com>',
+    default=f'"A.D Homeshelter" <{COMPANY_EMAIL}>',
 )
 # Inbox that receives lead / contact form notifications.
 LEADS_NOTIFY_EMAIL = env("LEADS_NOTIFY_EMAIL", default="a.d.homeshelter12@gmail.com")

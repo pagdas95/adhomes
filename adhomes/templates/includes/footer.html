@@ -12,24 +12,31 @@
 
       <div class="col-xl-6 col-lg-7">
         <h2 class="footer__mainTitle text-white">
-          ARE YOU INTERESTED IT'S TIME<br class="md:d-none">
-          TO DISCOVER THE BUILDING
+          Be the first to hear about our next project
         </h2>
       </div>
     </div>
 
     <div class="row y-gap-30 justify-between">
       <div class="col-lg-4">
-        <h4 class="text-18 fw-500 text-white uppercase">SUBSCRIBE TO OUR NEWSLETTER</h4>
+        <h4 class="text-18 fw-500 text-white uppercase">Notify me about new projects</h4>
 
-        <div class="footerForm">
-          <h5 class="footerForm__title text-white">ENTER YOUR EMAIL ADDRESS</h5>
+        {# Saved as a Lead (source=project_updates) through the protected /leads/ endpoint. #}
+        <form method="post" action="{% url 'developments:lead_create' %}" class="footerForm js-lead-form">
+          {% include "includes/lead_form_hidden.html" %}
+          <input type="hidden" name="source" value="project_updates">
+
+          <label for="{{ project_updates_form.email.id_for_label }}" class="footerForm__title text-white">Your email address</label>
           <div class="footerForm__input">
-            <input type="text" placeholder="you@example.com">
+            {{ project_updates_form.email }}
           </div>
 
-          <button class="footerForm__button button -md -dark-1 text-white bg-accent-1">SUBSCRIBE</button>
-        </div>
+          <button type="submit" class="footerForm__button button -md -dark-1 text-white bg-accent-1">Notify me</button>
+
+          <p class="footerForm__privacy text-white">
+            We'll only use your email to tell you about new projects. See our <a href="{% url 'privacy' %}">Privacy Policy</a>.
+          </p>
+        </form>
       </div>
 
       <div class="col-xl-6 col-lg-7">
@@ -40,9 +47,15 @@
             </h4>
 
             <div class="footer__list text-white">
-              <div>Larnaca, Cyprus</div>
-              <div>info@adhomeshelter.com</div>
-              <div>Opening Hours: 9:00 — 18:00</div>
+              {% if company.address %}
+                {% if company.maps_url %}
+                  <a href="{{ company.maps_url }}" target="_blank" rel="noopener">{{ company.address }}</a>
+                {% else %}
+                  <div>{{ company.address }}</div>
+                {% endif %}
+              {% endif %}
+              {% if company.email %}<a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}
+              {% if company.hours %}<div>Opening Hours: {{ company.hours }}</div>{% endif %}
             </div>
           </div>
 
@@ -54,23 +67,23 @@
             <div class="footer__list text-white">
               <a href="{% url 'developments:home' %}">Home</a>
               <a href="{% url 'about' %}">About</a>
-              <a href="#">Apartment</a>
-              <a href="#">Gallery</a>
-              <a href="{% url 'developments:property_list' %}">Property</a>
-              <a href="#">Contact Us</a>
+              <a href="{% url 'developments:property_list' %}">Properties</a>
+              <a href="{% url 'developments:contact' %}">Contact Us</a>
             </div>
           </div>
 
+          {% if company.facebook_url or company.instagram_url %}
           <div class="col-md-auto col-6">
             <h4 class="footer__title text-white text-18 fw-500 uppercase">
               SOCIAL
             </h4>
 
             <div class="footer__list text-white">
-              <a href="#">Facebook</a>
-              <a href="#">Instagram</a>
+              {% if company.facebook_url %}<a href="{{ company.facebook_url }}" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Facebook (opens in a new tab)">Facebook</a>{% endif %}
+              {% if company.instagram_url %}<a href="{{ company.instagram_url }}" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Instagram (opens in a new tab)">Instagram</a>{% endif %}
             </div>
           </div>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -78,7 +91,7 @@
     <div class="footer__bottom">
       <div class="row justify-between md:justify-center">
         <div class="col-auto">
-          <div class="text-white">© {% now "Y" %} A.D Homeshelters. All Rights Reserved.</div>
+          <div class="text-white">© {% now "Y" %} A.D Homeshelter. All Rights Reserved.</div>
         </div>
 
         <div class="col-auto">

@@ -12,7 +12,8 @@ from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from .forms import LeadForm
-from .models import Project, Property
+from .forms import ProjectUpdatesForm
+from .models import Lead, Project, Property
 
 logger = logging.getLogger(__name__)
 
@@ -125,9 +126,10 @@ class LeadCreateView(View):
     http_method_names = ["post"]
 
     SUCCESS_MESSAGE = "Thank you — your message has been sent. We'll be in touch shortly."
+    UPDATES_SUCCESS_MESSAGE = "Thank you — we'll email you when we launch our next project."
     RATE_LIMIT_MESSAGE = (
         "You've sent several messages in a short time. "
-        "Please try again later, or call us on +35797570036."
+        f"Please try again later, or call us on {settings.COMPANY_PHONE}."
     )
     ERROR_MESSAGE = "Please check the form and try again."
 
@@ -135,18 +137,25 @@ class LeadCreateView(View):
         if self.rate_limited():
             return self.respond(ok=False, message=self.RATE_LIMIT_MESSAGE, status=429)
 
-        form = LeadForm(request.POST)
+        # The footer "notify me" form posts source=project_updates.
+        if request.POST.get("source") == ProjectUpdatesForm.SOURCE:
+            form = ProjectUpdatesForm(request.POST)
+            success = self.UPDATES_SUCCESS_MESSAGE
+        else:
+            form = LeadForm(request.POST)
+            success = self.SUCCESS_MESSAGE
+
         if not form.is_valid():
             errors = {f: [str(e) for e in errs] for f, errs in form.errors.items()}
             return self.respond(ok=False, message=self.ERROR_MESSAGE, errors=errors, status=400)
 
         if form.is_spam():
             logger.info("Dropped spam lead submission from %s", client_ip(request))
-            return self.respond(ok=True, message=self.SUCCESS_MESSAGE)
+            return self.respond(ok=True, message=success)
 
         lead = form.save()
         self.notify(lead)
-        return self.respond(ok=True, message=self.SUCCESS_MESSAGE)
+        return self.respond(ok=True, message=success)
 
     def rate_limited(self):
         """Fixed-window counter per IP in the cache (Redis in production).
@@ -190,7 +199,9 @@ class LeadCreateView(View):
         """Email the lead to the company inbox. The lead is already saved,
         so a mail failure is logged rather than shown to the visitor."""
         about = ""
-        if lead.property:
+        if lead.source == Lead.Source.PROJECT_UPDATES:
+            subject = f"New project updates sign-up: {lead.email}"
+        elif lead.property:
             about = (
                 f"Property: {lead.property.name} ({lead.property.project.name})\n"
                 f"Link: {self.request.build_absolute_uri(lead.property.get_absolute_url())}\n\n"
@@ -207,7 +218,8 @@ class LeadCreateView(View):
 
         body = (
             f"{about}"
-            f"Name: {lead.name}\n"
+            f"Source: {lead.get_source_display()}\n"
+            f"Name: {lead.name or '-'}\n"
             f"Email: {lead.email}\n"
             f"Phone: {lead.phone or '-'}\n\n"
             f"Message:\n{lead.message or '-'}\n"

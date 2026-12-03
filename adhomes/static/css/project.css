@@ -189,3 +189,73 @@
   font-weight: 500;
   background-color: rgba(194, 159, 123, 0.1);
 }
+
+/* ---------------------------------------------------------------------------
+   Contrast fixes (roadmap 1.8). Overrides only; theme CSS (main.css) untouched.
+   --------------------------------------------------------------------------- */
+
+/* Primary tan buttons: white on #C29F7B is 2.46:1, so use the theme's dark
+   primary for the text (6.89:1). Hover keeps the theme's own behaviour
+   (-dark-1 buttons turn dark with white text, 16.93:1). */
+.button.bg-accent-1.text-white {
+  color: var(--color-dark-1);
+}
+
+.button.-accent-1.bg-accent-1:hover {
+  color: var(--color-dark-1) !important;
+}
+
+/* Property spec cards: the big #F7F0EC number is a decorative watermark
+   (1.13:1, aria-hidden). The real value is shown in dark text (16.93:1). */
+.numberCard.-type-1 .numberCard__value {
+  display: block;
+  margin-top: 4px;
+  font-size: 32px;
+  line-height: 1.2;
+  color: var(--color-dark-1);
+}
+
+@media (max-width: 575px) {
+  .numberCard.-type-1 .numberCard__value {
+    font-size: 26px;
+  }
+}
+
+/* Sold unit notice on the property page (replaces "Request a viewing"). */
+.propertySold {
+  padding: 20px 25px;
+  border: 1px solid var(--color-dark-1);
+}
+
+.propertySold__label {
+  font-size: 20px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--color-dark-1);
+}
+
+.propertySold__text {
+  margin-top: 5px;
+}
+
+/* Footer "Notify me about new projects" form. */
+.footer.-type-2 label.footerForm__title {
+  display: block;
+}
+
+.footer.-type-2 .footerForm__input input {
+  width: 100%;
+  color: inherit;
+  background: transparent;
+}
+
+.footerForm__privacy {
+  margin-top: 15px;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.footerForm__privacy a {
+  text-decoration: underline;
+}

@@ -226,16 +226,18 @@ class PropertyAdmin(admin.ModelAdmin):
 # ---------------------------------------------------------------------------
 @admin.register(Lead)
 class LeadAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "phone", "project", "property", "status", "created")
+    list_display = ("name", "email", "phone", "source", "project", "property", "status", "created")
+    # Email is a link too: "notify me" sign-ups have no name.
+    list_display_links = ("name", "email")
     list_editable = ("status",)
-    list_filter = ("status", "created", "project")
+    list_filter = ("source", "status", "created", "project")
     search_fields = ("name", "email", "phone", "message")
-    readonly_fields = ("name", "email", "phone", "project", "property",
+    readonly_fields = ("source", "name", "email", "phone", "project", "property",
                        "preferred_date", "message", "created")
     fieldsets = (
         ("Request", {
             "fields": (
-                "name", "email", "phone",
+                "source", "name", "email", "phone",
                 "project", "property", "preferred_date", "message", "created",
             ),
         }),

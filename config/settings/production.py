@@ -10,6 +10,7 @@ from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from .base import *  # noqa: F403
+from .base import COMPANY_EMAIL
 from .base import DATABASES
 from .base import INSTALLED_APPS
 from .base import REDIS_URL
@@ -88,7 +89,7 @@ STORAGES = {
 # https://docs.djangoproject.com/en/dev/ref/settings/#default-from-email
 DEFAULT_FROM_EMAIL = env(
     "DJANGO_DEFAULT_FROM_EMAIL",
-    default='"A.D Homeshelter" <info@adhomeshelder.com>',
+    default=f'"A.D Homeshelter" <{COMPANY_EMAIL}>',
 )
 # Re-format so display names containing a period (e.g. "A.D Homeshelter") get
 # quoted as email requires; otherwise Django rejects the address.
@@ -101,6 +102,9 @@ EMAIL_SUBJECT_PREFIX = env(
     default="[adhomes] ",
 )
 ACCOUNT_EMAIL_SUBJECT_PREFIX = EMAIL_SUBJECT_PREFIX
+# Public sign-up is closed on the live site; staff accounts are created in the
+# admin. Set DJANGO_ACCOUNT_ALLOW_REGISTRATION=True only to reopen it.
+ACCOUNT_ALLOW_REGISTRATION = env.bool("DJANGO_ACCOUNT_ALLOW_REGISTRATION", default=False)
 
 # ADMIN
 # ------------------------------------------------------------------------------
