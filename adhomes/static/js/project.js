@@ -72,3 +72,11 @@
     }
   })
 })()
+
+/*
+ * Social icons with no URL set yet (COMPANY_FACEBOOK_URL / COMPANY_INSTAGRAM_URL
+ * empty) render with href="#": stop the click so the page doesn't jump to the top.
+ */
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.js-social-placeholder')) e.preventDefault()
+})

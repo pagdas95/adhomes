@@ -256,20 +256,35 @@ class CompanySettingsTests(TestCase):
     """1.1 email + 1.6 dead links, driven by COMPANY_* settings."""
 
     @override_settings(COMPANY_EMAIL="hello@example.com", COMPANY_FACEBOOK_URL="", COMPANY_INSTAGRAM_URL="")
-    def test_email_mailto_and_empty_socials_hidden(self):
+    def test_email_mailto_and_empty_socials_are_placeholders(self):
         html = self.client.get(reverse("developments:home")).content.decode()
         self.assertIn('href="mailto:hello@example.com"', html)
         self.assertNotIn("adhomeshelter.com", html)
-        self.assertNotIn("icon-facebook", html)
-        self.assertNotIn(">Facebook<", html)
-        self.assertNotIn('href="#"', html)
         self.assertNotIn(">Gallery<", html)
+        # Icons stay visible (header, menu, footer SOCIAL column) as inert placeholders.
+        self.assertRegex(html, r'footer__title[^>]*>\s*SOCIAL\s*<')
+        fb = '<a href="#" class="icon-facebook js-social-placeholder" aria-label="A.D Homeshelter on Facebook (coming soon)"></a>'
+        ig = '<a href="#" class="icon-instagram js-social-placeholder" aria-label="A.D Homeshelter on Instagram (coming soon)"></a>'
+        self.assertEqual(html.count(fb), 2)  # header + menu
+        self.assertEqual(html.count(ig), 2)
+        self.assertIn('<a href="#" class="js-social-placeholder" aria-label="A.D Homeshelter on Facebook (coming soon)">Facebook</a>', html)
+        self.assertIn('<a href="#" class="js-social-placeholder" aria-label="A.D Homeshelter on Instagram (coming soon)">Instagram</a>', html)
+        # Every href="#" on the page is one of these six placeholders.
+        self.assertEqual(html.count('href="#"'), 6)
+        self.assertEqual(html.count("js-social-placeholder"), 6)
 
-    @override_settings(COMPANY_EMAIL="", COMPANY_FACEBOOK_URL="https://facebook.com/adh")
+    @override_settings(COMPANY_EMAIL="", COMPANY_FACEBOOK_URL="https://facebook.com/adh", COMPANY_INSTAGRAM_URL="")
     def test_empty_email_hidden_and_social_link_rendered(self):
         html = self.client.get(reverse("developments:home")).content.decode()
         self.assertNotIn("mailto:", html)
-        self.assertIn('href="https://facebook.com/adh" class="icon-facebook" target="_blank" rel="noopener"', html)
+        self.assertEqual(html.count(
+            '<a href="https://facebook.com/adh" class="icon-facebook" target="_blank" rel="noopener"'
+            ' aria-label="A.D Homeshelter on Facebook (opens in a new tab)"></a>'), 2)
+        self.assertIn(
+            '<a href="https://facebook.com/adh" target="_blank" rel="noopener"'
+            ' aria-label="A.D Homeshelter on Facebook (opens in a new tab)">Facebook</a>', html)
+        # Instagram is still empty: placeholder in header, menu and footer.
+        self.assertEqual(html.count("js-social-placeholder"), 3)
 
     @override_settings(COMPANY_EMAIL="hello@example.com", SITE_URL="https://example.org")
     def test_legal_pages_use_settings(self):

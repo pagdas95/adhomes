@@ -31,12 +31,10 @@
       </div>
       {% endif %}
 
-      {% if company.facebook_url or company.instagram_url %}
       <div class="header__socials">
-        {% if company.facebook_url %}<a href="{{ company.facebook_url }}" class="icon-facebook" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Facebook (opens in a new tab)"></a>{% endif %}
-        {% if company.instagram_url %}<a href="{{ company.instagram_url }}" class="icon-instagram" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Instagram (opens in a new tab)"></a>{% endif %}
+        {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}
+        {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="icon-instagram" text="" %}
       </div>
-      {% endif %}
 
       <button class="header__button button -md -dark-1 text-white js-toggle-requestForm">
         CONTACT US
@@ -62,6 +60,11 @@
       </div>
       <div class="menuNav__item">
         <a href="{% url 'developments:contact' %}">CONTACT US</a>
+      </div>
+      {# Phones only (project.css): the header has no room for these there. #}
+      <div class="menuNav__socials">
+        {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}
+        {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="icon-instagram" text="" %}
       </div>
     </div>
   </div>

@@ -454,6 +454,28 @@ legend.contactForm__caption {
   }
 }
 
+/* Social icons in the menu: phones only, where the header hides them (theme). */
+.menu .menuNav__socials {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .menu .menuNav__socials {
+    display: flex;
+    gap: 8px;
+    margin-left: -12px;
+  }
+
+  .menu .menuNav__socials > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Sticky mobile contact bar (includes/mobile_contact_bar.html), roadmap 2.2.
    Only on project/property pages (body.has-mobileBar), below 992px.

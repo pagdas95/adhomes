@@ -72,18 +72,16 @@
             </div>
           </div>
 
-          {% if company.facebook_url or company.instagram_url %}
           <div class="col-md-auto col-6">
             <h4 class="footer__title text-white text-18 fw-500 uppercase">
               SOCIAL
             </h4>
 
             <div class="footer__list text-white">
-              {% if company.facebook_url %}<a href="{{ company.facebook_url }}" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Facebook (opens in a new tab)">Facebook</a>{% endif %}
-              {% if company.instagram_url %}<a href="{{ company.instagram_url }}" target="_blank" rel="noopener" aria-label="A.D Homeshelter on Instagram (opens in a new tab)">Instagram</a>{% endif %}
+              {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="" text="Facebook" %}
+              {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="" text="Instagram" %}
             </div>
           </div>
-          {% endif %}
         </div>
       </div>
     </div>
