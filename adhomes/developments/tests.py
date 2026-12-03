@@ -559,3 +559,37 @@ class ContactPageTests(TestCase):
         self.assertIn('type="date" name="preferred_date"', html)
         home = self.client.get(reverse("developments:home")).content.decode()
         self.assertNotIn('name="preferred_date"', home)  # no viewing date off project/unit pages
+
+
+class NavigationTests(TestCase):
+    """Roadmap 3.1 / 3.2: no preloader, accessible main navigation and menu button."""
+
+    def test_no_preloader_markup(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        self.assertNotIn("preloader", html)
+
+    def test_main_nav_has_label_and_marks_current_page(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        # Desktop header nav and the menu overlay nav.
+        self.assertIn('<nav class="header__nav" aria-label="Main">', html)
+        self.assertIn('<nav class="menuNav js-menuNav" aria-label="Main">', html)
+        home = reverse("developments:home")
+        self.assertEqual(html.count(f'<a href="{home}" aria-current="page">Home</a>'), 2)
+        self.assertEqual(html.count('aria-current="page"'), 2)
+
+    def test_current_page_moves_with_the_page(self):
+        contact = reverse("developments:contact")
+        html = self.client.get(contact).content.decode()
+        self.assertIn(f'<a href="{contact}" aria-current="page">Contact</a>', html)
+        self.assertIn(f'<a href="{contact}" aria-current="page">Contact us</a>', html)
+        self.assertEqual(html.count('aria-current="page"'), 2)
+        self.assertIn(f'<a href="{reverse("developments:home")}">Home</a>', html)
+
+    def test_menu_button_has_expanded_state_and_controls_menu(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        self.assertIn(
+            '<button type="button" class="header__menuBtn js-menu-button" aria-label="Open menu"'
+            ' aria-expanded="false" aria-controls="site-menu">', html,
+        )
+        self.assertIn('id="site-menu"', html)
+        self.assertIn('class="menu__close js-menuClose js-menu-button" aria-label="Close menu"', html)
