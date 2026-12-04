@@ -1,7 +1,9 @@
 {% extends "pages/legal/_layout.html" %}
+{% load seo %}
 
 {% block title %}Terms of Use — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Terms of use for {{ company.site_domain }}, the website of A.D Homeshelter Ltd, property developer in Larnaca, Cyprus.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "Terms of Use" %}{% endblock %}
 
 {% block legal_heading %}Terms of use{% endblock %}
 {% block legal_breadcrumb %}Terms of Use{% endblock %}

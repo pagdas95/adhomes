@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% load static developments_extras %}
+{% load static developments_extras seo %}
 
 {% block title %}Contact Us — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Contact A.D Homeshelter in Larnaca, Cyprus. Call, WhatsApp or email us about our new homes and apartments. We usually reply within one working day.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "Contact Us" %}{% endblock %}
 
 {% block content %}
 

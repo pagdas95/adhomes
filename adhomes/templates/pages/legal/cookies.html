@@ -1,7 +1,9 @@
 {% extends "pages/legal/_layout.html" %}
+{% load seo %}
 
 {% block title %}Cookie Policy — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}The cookies used on {{ company.site_domain }}: essential cookies only, no analytics, advertising or tracking cookies.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "Cookie Policy" %}{% endblock %}
 
 {% block legal_heading %}Cookie policy{% endblock %}
 {% block legal_breadcrumb %}Cookie Policy{% endblock %}
