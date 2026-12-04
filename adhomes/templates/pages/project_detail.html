@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static humanize %}
+{% load static humanize developments_extras %}
 
 {% block title %}{{ project.meta_title|default:project.name }} — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}{{ project.meta_description|default:project.short_description }}{% endblock %}
@@ -35,11 +35,7 @@
     {# ============================ HERO ============================ #}
     <section data-anim-wrap class="propSingleHero">
       <div class="propSingleHero__bg">
-        {% if project.main_image %}
-          <img src="{{ project.main_image.url }}" alt="{{ project.main_image_alt|default:project.name }}">
-        {% else %}
-          <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="{{ project.name }}">
-        {% endif %}
+        {% img project.main_image alt=project.main_image_alt|default:project.name sizes="100vw" priority=True fallback="images/hero/hero-9/aradipou.jpg" %}
       </div>
 
       <div class="container">
@@ -119,7 +115,7 @@
             {% for image in project.images.all %}
             <div class="swiper-slide">
               <div class="ratio ratio-69:65">
-                <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:project.name }}" class="img-ratio">
+                {% img image.image alt=image.alt_text|default:project.name cls="img-ratio" sizes="(min-width: 768px) 50vw, 100vw" %}
               </div>
             </div>
             {% endfor %}
@@ -162,11 +158,7 @@
           <div data-anim-child="slide-left delay-{{ forloop.counter }}" class="col-xl-4 col-md-6">
             <a href="{{ unit.get_absolute_url }}" class="imageCard -type-2">
               <div class="imageCard__image ratio ratio-45:40">
-                {% if unit.main_image %}
-                  <img src="{{ unit.main_image.url }}" alt="{{ unit.main_image_alt|default:unit.name }}" class="img-ratio">
-                {% else %}
-                  <img src="{% static 'images/imageSlider/2/doubleroom.png' %}" alt="{{ unit.name }}" class="img-ratio">
-                {% endif %}
+                {% img unit.main_image alt=unit.main_image_alt|default:unit.name cls="img-ratio" sizes="(min-width: 1200px) 33vw, (min-width: 768px) 50vw, 100vw" fallback="images/imageSlider/2/doubleroom.png" %}
               </div>
 
               <h3 class="imageCard__title text-white">

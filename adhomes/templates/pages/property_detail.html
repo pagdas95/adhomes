@@ -12,11 +12,7 @@
     {# ============================ HERO ============================ #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        {% if property.main_image %}
-          <img src="{{ property.main_image.url }}" alt="{{ property.main_image_alt|default:property.name }}">
-        {% else %}
-          <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="{{ property.name }}">
-        {% endif %}
+        {% img property.main_image alt=property.main_image_alt|default:property.name sizes="100vw" priority=True fallback="images/hero/hero-9/livadia.jpg" %}
       </div>
 
       <div class="container">
@@ -58,11 +54,7 @@
       <div data-anim-wrap class="container">
         <div class="row y-gap-30 items-center justify-between">
           <div data-anim-child="slide-up delay-3" class="col-lg-6">
-            {% if property.main_image %}
-              <img src="{{ property.main_image.url }}" alt="{{ property.main_image_alt|default:property.name }}">
-            {% else %}
-              <img src="{% static 'images/imageSlider/2/luxury.png' %}" alt="{{ property.name }}">
-            {% endif %}
+            {% img property.main_image alt=property.main_image_alt|default:property.name sizes="(min-width: 992px) 50vw, 100vw" fallback="images/imageSlider/2/luxury.png" %}
           </div>
 
           <div data-anim-child="slide-up delay-1" class="col-xl-5 col-lg-6">
@@ -169,7 +161,7 @@
             {% for image in property.images.all %}
             <div class="swiper-slide">
               <div class="ratio ratio-69:65">
-                <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:property.name }}" class="img-ratio">
+                {% img image.image alt=image.alt_text|default:property.name cls="img-ratio" sizes="(min-width: 768px) 50vw, 100vw" %}
               </div>
             </div>
             {% endfor %}
@@ -231,7 +223,11 @@
         <div data-anim="slide-up delay-2" class="row justify-between{% if property.floor_plan %} pt-60 md:pt-30{% endif %}">
           {% if property.floor_plan %}
           <div class="col-xl-7">
-            <img src="{{ property.floor_plan.url }}" alt="Floor plan for {{ property.name }}">
+            {# Full-resolution original stays one click away so buyers can zoom in. #}
+            <a href="{{ property.floor_plan.url }}" class="floorPlan" target="_blank" rel="noopener">
+              {% img property.floor_plan alt="Floor plan for "|add:property.name sizes="(min-width: 1200px) 58vw, 100vw" %}
+              <span class="floorPlan__link">Open full-size floor plan (new tab)</span>
+            </a>
           </div>
           {% endif %}
 

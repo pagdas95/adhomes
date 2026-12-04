@@ -1,0 +1,135 @@
+{
+ "images/hero/hero-9/aradipou.jpg": {
+  "height": 713,
+  "width": 1272,
+  "widths": [
+   400,
+   800,
+   1200,
+   1272
+  ]
+ },
+ "images/hero/hero-9/kiti.jpg": {
+  "height": 1600,
+  "width": 1200,
+  "widths": [
+   400,
+   800,
+   1200
+  ]
+ },
+ "images/hero/hero-9/livadia.jpg": {
+  "height": 1200,
+  "width": 1600,
+  "widths": [
+   400,
+   800,
+   1200,
+   1600
+  ]
+ },
+ "images/imageSlider/2/doubleroom.png": {
+  "height": 1122,
+  "width": 1402,
+  "widths": [
+   400,
+   800,
+   1200,
+   1402
+  ]
+ },
+ "images/imageSlider/2/luxury.png": {
+  "height": 1024,
+  "width": 1536,
+  "widths": [
+   400,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "images/imageSlider/3/bathroom.jpg": {
+  "height": 1600,
+  "width": 1200,
+  "widths": [
+   400,
+   800,
+   1200
+  ]
+ },
+ "images/imageSlider/3/kitchen.jpg": {
+  "height": 1600,
+  "width": 1200,
+  "widths": [
+   400,
+   800,
+   1200
+  ]
+ },
+ "images/imageSlider/3/luxury.png": {
+  "height": 1024,
+  "width": 1536,
+  "widths": [
+   400,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "images/imageSlider/3/pool.jpg": {
+  "height": 1600,
+  "width": 1200,
+  "widths": [
+   400,
+   800,
+   1200
+  ]
+ },
+ "images/tabs/1/airport.jpg": {
+  "height": 539,
+  "width": 960,
+  "widths": [
+   400,
+   800,
+   960
+  ]
+ },
+ "images/tabs/1/beach.jpeg": {
+  "height": 600,
+  "width": 800,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "images/tabs/1/hostipal.jpg": {
+  "height": 800,
+  "width": 1920,
+  "widths": [
+   400,
+   800,
+   1200,
+   1600
+  ]
+ },
+ "images/tabs/1/mall1.webp": {
+  "height": 800,
+  "width": 1424,
+  "widths": [
+   400,
+   800,
+   1200,
+   1424
+  ]
+ },
+ "images/tabs/2/map4.png": {
+  "height": 992,
+  "width": 1586,
+  "widths": [
+   400,
+   800,
+   1200,
+   1586
+  ]
+ }
+}

@@ -36,6 +36,7 @@ http:
         - web-secure
       middlewares:
         - csrf
+        - compress
       service: django
       tls:
         # https://doc.traefik.io/traefik/routing/routers/#certresolver
@@ -61,6 +62,16 @@ http:
         certResolver: letsencrypt
 
   middlewares:
+    # gzip / Brotli / zstd for HTML and other text from Django, chosen per
+    # browser (Accept-Encoding). Responses that are already compressed (static
+    # files from WhiteNoise) are passed through unchanged; images aren't routed
+    # here (media goes through nginx below).
+    # https://doc.traefik.io/traefik/middlewares/http/compress/
+    compress:
+      compress:
+        # Prefer Brotli (smaller) when the browser accepts both.
+        encodings: [br, gzip]
+
     csrf:
       # https://doc.traefik.io/traefik/master/middlewares/http/headers/#hostsproxyheaders
       # https://docs.djangoproject.com/en/dev/ref/csrf/#ajax

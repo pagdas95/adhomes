@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static developments_extras %}
 
 {% block title %}About Us — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Learn about A.D Homeshelter — a property development and construction company creating modern residences across Larnaca, Cyprus.{% endblock %}
@@ -9,7 +9,7 @@
     {# Page header #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
+        {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="100vw" priority=True %}
       </div>
 
       <div class="container">
@@ -34,8 +34,8 @@
           <div class="col-lg-6">
             <div class="imageGrid -type-1">
               <div class="imageGrid__images">
-                <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
-                <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
+                {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="(min-width: 992px) 40vw, 92vw" %}
+                {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="(min-width: 992px) 40vw, 92vw" %}
               </div>
             </div>
           </div>
@@ -161,28 +161,28 @@
 
           <div class="swiper-slide">
             <div class="imageSlider__image">
-              <img src="{% static 'images/imageSlider/3/pool.jpg' %}" alt="image">
+              {% img "images/imageSlider/3/pool.jpg" alt="image" sizes="(min-width: 768px) 50vw, 100vw" %}
             </div>
             <h4 class="imageSlider__title text-white">Pool</h4>
           </div>
 
           <div class="swiper-slide">
             <div class="imageSlider__image">
-              <img src="{% static 'images/imageSlider/3/bathroom.jpg' %}" alt="image">
+              {% img "images/imageSlider/3/bathroom.jpg" alt="image" sizes="(min-width: 768px) 50vw, 100vw" %}
             </div>
             <h4 class="imageSlider__title text-white">Bathroom</h4>
           </div>
 
           <div class="swiper-slide">
             <div class="imageSlider__image">
-              <img src="{% static 'images/imageSlider/3/kitchen.jpg' %}" alt="image">
+              {% img "images/imageSlider/3/kitchen.jpg" alt="image" sizes="(min-width: 768px) 50vw, 100vw" %}
             </div>
             <h4 class="imageSlider__title text-white">Kitchen</h4>
           </div>
 
           <div class="swiper-slide">
             <div class="imageSlider__image">
-              <img src="{% static 'images/imageSlider/3/luxury.png' %}" alt="image">
+              {% img "images/imageSlider/3/luxury.png" alt="image" sizes="(min-width: 768px) 50vw, 100vw" %}
             </div>
             <h4 class="imageSlider__title text-white">LIVING ROOM</h4>
           </div>

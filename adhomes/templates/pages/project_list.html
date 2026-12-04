@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static humanize %}
+{% load static humanize developments_extras %}
 
 {% block title %}Projects — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Explore A.D Homeshelter's property developments across Larnaca, Cyprus — completed, under construction and upcoming.{% endblock %}
@@ -9,7 +9,7 @@
     {# Page header #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
+        {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="100vw" priority=True %}
       </div>
 
       <div class="container">
@@ -36,11 +36,7 @@
           <div data-anim="slide-up delay-1" class="col-sm-6">
             <a href="{{ project.get_absolute_url }}" class="imageCard -type-2 hover-btn-explore">
               <div class="imageCard__image relative ratio ratio-69:50">
-                {% if project.main_image %}
-                  <img src="{{ project.main_image.url }}" alt="{{ project.main_image_alt|default:project.name }}" class="img-ratio">
-                {% else %}
-                  <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="{{ project.name }}" class="img-ratio">
-                {% endif %}
+                {% img project.main_image alt=project.main_image_alt|default:project.name cls="img-ratio" sizes="(min-width: 576px) 50vw, 100vw" fallback="images/hero/hero-9/livadia.jpg" %}
 
                 <div class="hover-btn-explore__item">
                   <button class="button text-white bg-dark-1 size-120 fw-500 rounded-full">Explore</button>
