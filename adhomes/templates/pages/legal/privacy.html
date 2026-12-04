@@ -1,7 +1,9 @@
 {% extends "pages/legal/_layout.html" %}
+{% load seo %}
 
 {% block title %}Privacy Policy — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}How A.D Homeshelter Ltd collects, uses and protects personal data submitted through {{ company.site_domain }}, and your rights under the GDPR.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "Privacy Policy" %}{% endblock %}
 
 {% block legal_heading %}Privacy policy{% endblock %}
 {% block legal_breadcrumb %}Privacy Policy{% endblock %}

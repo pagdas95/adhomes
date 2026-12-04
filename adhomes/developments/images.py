@@ -129,10 +129,12 @@ def generate_variants(name, *, storage=None, force=False):
     return len(todo)
 
 
-def generate_variants_safely(name):
-    """generate_variants() for use after a save: never raises."""
+def generate_variants_safely(name, *, social=False):
+    """generate_variants() (and the social-share JPEG) after a save: never raises."""
     try:
         generate_variants(name)
+        if social:
+            generate_social_image(name)
     except Exception:
         logger.exception("Could not create resized copies of %s", name)
 
@@ -206,10 +208,15 @@ def _cap_uploads(sender, instance, **kwargs):
 
 
 def _generate_after_save(sender, instance, **kwargs):
+    social_fields = SOCIAL_FIELDS.get(sender._meta.label, ())
     for field_name in IMAGE_FIELDS[sender._meta.label]:
         field_file = getattr(instance, field_name)
         if field_file:
-            transaction.on_commit(lambda name=field_file.name: generate_variants_safely(name))
+            transaction.on_commit(
+                lambda name=field_file.name, social=field_name in social_fields: generate_variants_safely(
+                    name, social=social,
+                ),
+            )
 
 
 def connect_signals():
@@ -241,3 +248,65 @@ def static_manifest():
     except Exception:
         logger.warning("Static image manifest %s not found", STATIC_MANIFEST)
         return {}
+
+
+# ---------------------------------------------------------------------------
+# Social-share image (roadmap 4B): one 1200x630 JPEG per main image
+# ---------------------------------------------------------------------------
+# WhatsApp and Facebook handle JPEG more reliably than WebP for link
+# previews, so main images also get a JPEG cropped to the 1.91:1 share size.
+SOCIAL_SIZE = (1200, 630)
+SOCIAL_MAX_BYTES = 300 * 1024
+SOCIAL_FIELDS = {
+    "developments.Project": ("main_image",),
+    "developments.Property": ("main_image",),
+}
+
+
+def social_name(name):
+    """'projects/pool.jpg' -> 'resized/projects/pool_jpg-og.jpg'."""
+    path = PurePosixPath(name)
+    return str(PurePosixPath(MEDIA_VARIANT_ROOT) / path.parent / f"{path.name.replace('.', '_')}-og.jpg")
+
+
+def encode_social_jpeg(image):
+    """1200x630 JPEG bytes of `image` (upright), centre-cropped to fit,
+    at the best quality that stays under SOCIAL_MAX_BYTES."""
+    fitted = ImageOps.fit(image.convert("RGB"), SOCIAL_SIZE, Image.Resampling.LANCZOS)
+    for quality in (85, 80, 75, 70, 65, 60):
+        buffer = io.BytesIO()
+        fitted.save(buffer, "JPEG", quality=quality, optimize=True, progressive=True)
+        if buffer.tell() <= SOCIAL_MAX_BYTES:
+            break
+    return buffer.getvalue()
+
+
+def generate_social_image(name, *, storage=None, force=False):
+    """Create the share JPEG for stored image `name` if missing. True if written."""
+    storage = storage or default_storage
+    target = social_name(name)
+    if storage.exists(target) and not force:
+        return False
+    with storage.open(name, "rb") as fh:
+        image = ImageOps.exif_transpose(Image.open(fh))
+        image.load()
+    data = encode_social_jpeg(image)
+    if storage.exists(target):
+        storage.delete(target)
+    storage.save(target, ContentFile(data))
+    cache.delete(_social_cache_key(name))
+    return True
+
+
+def social_image_exists(name):
+    """Cached: does the share JPEG for `name` exist?"""
+    key = _social_cache_key(name)
+    exists = cache.get(key)
+    if exists is None:
+        exists = default_storage.exists(social_name(name))
+        cache.set(key, exists, CACHE_COMPLETE if exists else CACHE_INCOMPLETE)
+    return exists
+
+
+def _social_cache_key(name):
+    return "img-social:v1:" + hashlib.md5(name.encode()).hexdigest()  # noqa: S324 (cache key)

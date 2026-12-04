@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% load static humanize developments_extras %}
+{% load static humanize developments_extras seo %}
 
 {% block title %}Properties — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Browse available apartments and properties across A.D Homeshelter's developments in Larnaca, Cyprus.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "Properties" %}{% endblock %}
 
 {% block content %}
 

@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% load static developments_extras %}
+{% load static developments_extras seo %}
 
 {% block title %}About Us — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Learn about A.D Homeshelter — a property development and construction company creating modern residences across Larnaca, Cyprus.{% endblock %}
+{% block structured_data %}{% breadcrumb_ld "About Us" %}{% endblock %}
 
 {% block content %}
 

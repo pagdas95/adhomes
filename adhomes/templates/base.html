@@ -1,4 +1,4 @@
-{% load static i18n %}<!DOCTYPE html>
+{% load static i18n seo %}<!DOCTYPE html>
 <html lang="en" data-x="html" data-x-toggle="html-overflow-hidden">
 
 <head>
@@ -6,7 +6,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="description" content="{% block meta_description %}A.D Homeshelter Ltd — property development in Larnaca, Cyprus.{% endblock %}">
+  {# Title, description and canonical are rendered once here and reused below #}
+  {# (og:/twitter: tags), so they always match. Pages override the blocks. #}
+  {% capture page_title %}{% block title %}A.D HOMESHELTER LTD{% endblock %}{% endcapture %}
+  {% capture page_description %}{% block meta_description %}A.D Homeshelter Ltd — property development in Larnaca, Cyprus.{% endblock %}{% endcapture %}
+  {% capture canonical %}{% block canonical %}{% canonical_url %}{% endblock %}{% endcapture %}
+  <meta name="description" content="{{ page_description }}">
 
   <!-- Favicons -->
   <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}" sizes="any">
@@ -24,7 +29,22 @@
   <link rel="stylesheet" href="{% static 'css/main.css' %}">
   <link rel="stylesheet" href="{% static 'css/project.css' %}">
 
-  <title>{% block title %}A.D HOMESHELTER LTD{% endblock %}</title>
+  <title>{{ page_title }}</title>
+
+  {# SEO (roadmap 4B): canonical, Open Graph / Twitter cards, JSON-LD. #}
+  {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+  <meta property="og:site_name" content="{% site_name %}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
+  {% if canonical %}<meta property="og:url" content="{{ canonical }}">{% endif %}
+  {% block social_image %}{% og_image %}{% endblock %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_description }}">
+  {% organization_ld %}
+  {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 

@@ -751,3 +751,239 @@ class StaticImageAndFontTests(TestCase):
         self.assertIn("jost-latin.woff2", html)
         privacy = self.client.get(reverse("privacy")).content.decode()
         self.assertNotIn("Google Fonts", privacy)
+
+
+# ---------------------------------------------------------------------------
+# Roadmap 4B: canonical, Open Graph / Twitter, JSON-LD
+# ---------------------------------------------------------------------------
+def _ld_blocks(html):
+    import json
+    import re
+
+    return [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+
+
+def _ld(html, type_name):
+    return [b for b in _ld_blocks(html) if b["@type"] == type_name or type_name in b["@type"]]
+
+
+def _meta(html, attr, name):
+    import re
+
+    match = re.search(rf'<meta {attr}="{re.escape(name)}" content="([^"]*)">', html)
+    return match.group(1) if match else None
+
+
+@override_settings(SITE_URL="https://example.org")
+class CanonicalTests(TestCase):
+    def setUp(self):
+        from .models import PropertyType
+
+        self.project = Project.objects.create(name="Livadia Apartments", location="Livadia, Larnaca")
+        apartment = PropertyType.objects.create(name="2 Bedroom Apartment", slug="2-bedroom-apartment")
+        self.unit = Property.objects.create(project=self.project, name="Apartment 201", property_type=apartment)
+
+    def canonical(self, url):
+        import re
+
+        html = self.client.get(url).content.decode()
+        found = re.findall(r'<link rel="canonical" href="([^"]+)">', html)
+        self.assertEqual(len(found), 1, url)
+        return found[0], html
+
+    def test_canonical_is_absolute_from_site_url_on_main_pages(self):
+        pages = {
+            reverse("developments:home"): "https://example.org/",
+            self.project.get_absolute_url(): f"https://example.org{self.project.get_absolute_url()}",
+            self.unit.get_absolute_url(): f"https://example.org{self.unit.get_absolute_url()}",
+            reverse("developments:contact"): "https://example.org/contact/",
+            reverse("privacy"): "https://example.org/privacy/",
+        }
+        for url, expected in pages.items():
+            canonical, html = self.canonical(url)
+            self.assertEqual(canonical, expected)
+            self.assertEqual(_meta(html, "property", "og:url"), expected)  # og:url = canonical
+
+    def test_tracking_parameters_are_dropped_but_page_is_kept(self):
+        url = self.unit.get_absolute_url()
+        canonical, _ = self.canonical(f"{url}?utm_source=facebook&utm_medium=cpc&fbclid=abc&gclid=x")
+        self.assertEqual(canonical, f"https://example.org{url}")
+        self.assertNotIn("utm_", canonical)
+        canonical, _ = self.canonical(reverse("developments:property_list") + "?page=1&utm_source=x")
+        self.assertEqual(canonical, "https://example.org/properties/")
+
+    def test_paginated_list_keeps_page_number(self):
+        for i in range(13):  # 12 per page
+            Property.objects.create(project=self.project, name=f"Unit {i}")
+        canonical, _ = self.canonical(reverse("developments:property_list") + "?page=2&utm_campaign=y")
+        self.assertEqual(canonical, "https://example.org/properties/?page=2")
+
+    def test_404_has_no_canonical(self):
+        response = self.client.get("/no-such-page/")
+        self.assertEqual(response.status_code, 404)
+        html = response.content.decode()
+        self.assertNotIn('rel="canonical"', html)
+        self.assertNotIn("og:url", html)
+
+
+@override_settings(SITE_URL="https://example.org")
+class OpenGraphTests(TestCase):
+    def test_tags_match_title_and_description(self):
+        html = self.client.get(reverse("developments:contact")).content.decode()
+        title = html.split("<title>")[1].split("</title>")[0]
+        description = _meta(html, "name", "description")
+        self.assertEqual(_meta(html, "property", "og:title"), title)
+        self.assertEqual(_meta(html, "name", "twitter:title"), title)
+        self.assertEqual(_meta(html, "property", "og:description"), description)
+        self.assertEqual(_meta(html, "name", "twitter:description"), description)
+        self.assertEqual(_meta(html, "property", "og:site_name"), "A.D Homeshelter")
+        self.assertEqual(_meta(html, "property", "og:type"), "website")
+        self.assertEqual(_meta(html, "property", "og:locale"), "en_GB")
+        self.assertEqual(_meta(html, "name", "twitter:card"), "summary_large_image")
+
+    @override_settings(WHITENOISE_USE_FINDERS=True, WHITENOISE_AUTOREFRESH=True)
+    def test_default_og_image_is_absolute_and_served(self):
+        from django.test import Client
+
+        html = self.client.get(reverse("developments:home")).content.decode()
+        image = _meta(html, "property", "og:image")
+        self.assertTrue(image.startswith("https://example.org/static/"), image)
+        self.assertEqual(_meta(html, "name", "twitter:image"), image)
+        self.assertEqual(_meta(html, "property", "og:image:width"), "1200")
+        self.assertEqual(_meta(html, "property", "og:image:height"), "630")
+        self.assertTrue(_meta(html, "property", "og:image:alt"))
+        response = Client().get(image.removeprefix("https://example.org"))
+        self.assertEqual(response.status_code, 200)
+        body = b"".join(response.streaming_content) if response.streaming else response.content
+        self.assertLess(len(body), 300 * 1024)
+
+
+@override_settings(SITE_URL="https://example.org")
+class SocialImageTests(_MediaTestCase):
+    def test_project_page_uses_its_1200x630_jpeg(self):
+        from PIL import Image
+
+        from . import images
+
+        project = Project.objects.create(name="Livadia Apartments", main_image_alt="Livadia front")
+        with self.captureOnCommitCallbacks(execute=True):
+            project.main_image = self.upload("front.jpg", _jpeg(1600, 1200))
+            project.save()
+        social = images.social_name(project.main_image.name)
+        with Image.open(f"{self.media_root}/{social}") as image:
+            self.assertEqual((image.format, image.size), ("JPEG", (1200, 630)))
+        self.assertLess(len(open(f"{self.media_root}/{social}", "rb").read()), 300 * 1024)  # noqa: PTH123, SIM115
+
+        html = self.client.get(project.get_absolute_url()).content.decode()
+        og_image = _meta(html, "property", "og:image")
+        self.assertTrue(og_image.endswith("resized/projects/front_jpg-og.jpg"), og_image)
+        self.assertTrue(og_image.startswith("http"), og_image)
+        self.assertEqual(_meta(html, "property", "og:image:alt"), "Livadia front")
+
+        # A unit without its own photo shares its project's image.
+        unit = Property.objects.create(project=project, name="Apartment 201")
+        html = self.client.get(unit.get_absolute_url()).content.decode()
+        self.assertEqual(_meta(html, "property", "og:image"), og_image)
+
+
+@override_settings(
+    SITE_URL="https://example.org", COMPANY_PHONE="+357 1", COMPANY_EMAIL="hi@example.org",
+    COMPANY_ADDRESS="Larnaca, Cyprus", COMPANY_FACEBOOK_URL="https://facebook.com/adh", COMPANY_INSTAGRAM_URL="",
+)
+class StructuredDataTests(TestCase):
+    def setUp(self):
+        from .models import PropertyType
+
+        self.apartment = PropertyType.objects.create(name="2 Bedroom Apartment", slug="2-bedroom-apartment")
+        self.villa = PropertyType.objects.create(name="Villa", slug="villa")
+        self.project = Project.objects.create(
+            name="Livadia Apartments", location="Livadia, Larnaca", short_description='A "quiet" street </script>',
+        )
+
+    def unit(self, **fields):
+        fields.setdefault("property_type", self.apartment)
+        return Property.objects.create(project=self.project, name=fields.pop("name", "Apartment 201"), **fields)
+
+    def test_home_has_one_valid_organization(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        orgs = _ld(html, "Organization")
+        self.assertEqual(len(orgs), 1)
+        org = orgs[0]
+        self.assertEqual(org["@type"], ["Organization", "HomeAndConstructionBusiness"])
+        self.assertEqual(org["url"], "https://example.org/")
+        self.assertTrue(org["logo"].startswith("https://example.org/static/"))
+        self.assertEqual(org["telephone"], "+357 1")
+        self.assertEqual(org["email"], "hi@example.org")
+        self.assertEqual(org["address"], {"@type": "PostalAddress", "addressLocality": "Larnaca", "addressCountry": "CY"})
+        self.assertEqual(org["sameAs"], ["https://facebook.com/adh"])  # empty Instagram left out
+        self.assertEqual(_ld(html, "BreadcrumbList"), [])  # no breadcrumb on the home page
+
+    def test_project_page_json_ld_parses_and_escapes(self):
+        self.unit()
+        html = self.client.get(self.project.get_absolute_url()).content.decode()
+        self.assertNotIn('</script> "', html)  # the description can't close the script tag
+        place = _ld(html, "ApartmentComplex")[0]
+        self.assertEqual(place["name"], "Livadia Apartments")
+        self.assertEqual(place["description"], 'A "quiet" street </script>')
+        self.assertEqual(place["address"]["addressLocality"], "Livadia")
+        self.assertEqual(place["url"], f"https://example.org{self.project.get_absolute_url()}")
+        crumbs = _ld(html, "BreadcrumbList")[0]["itemListElement"]
+        self.assertEqual([c["name"] for c in crumbs], ["Home", "Projects", "Livadia Apartments"])
+
+    def test_property_page_apartment_with_offer(self):
+        unit = self.unit(bedrooms=2, bathrooms=1, internal_area=79, price=250000, status=Property.Status.AVAILABLE)
+        html = self.client.get(unit.get_absolute_url()).content.decode()
+        data = _ld(html, "Apartment")[0]
+        self.assertEqual(data["numberOfRooms"], 2)
+        self.assertEqual(data["numberOfBathroomsTotal"], 1)
+        self.assertEqual(data["floorSize"], {"@type": "QuantitativeValue", "value": 79, "unitCode": "MTK"})
+        self.assertEqual(data["containedInPlace"]["name"], "Livadia Apartments")
+        self.assertEqual(data["offers"], {
+            "@type": "Offer", "price": 250000, "priceCurrency": "EUR",
+            "url": f"https://example.org{unit.get_absolute_url()}", "availability": "https://schema.org/InStock",
+        })
+        crumbs = _ld(html, "BreadcrumbList")[0]["itemListElement"]
+        self.assertEqual([c["name"] for c in crumbs], ["Home", "Properties", "Apartment 201"])
+
+    def test_offer_only_for_numeric_prices(self):
+        on_request = self.unit(name="A", price=250000, price_on_request=True)
+        no_price = self.unit(name="B")
+        for unit in (on_request, no_price):
+            html = self.client.get(unit.get_absolute_url()).content.decode()
+            self.assertNotIn("offers", _ld(html, "Apartment")[0])
+
+    def test_availability_mapping_and_sold_out(self):
+        expected = {
+            Property.Status.AVAILABLE: "https://schema.org/InStock",
+            Property.Status.RESERVED: "https://schema.org/LimitedAvailability",
+            Property.Status.UNDER_CONSTRUCTION: "https://schema.org/PreOrder",
+            Property.Status.SOLD: "https://schema.org/SoldOut",
+        }
+        for status, availability in expected.items():
+            unit = self.unit(name=f"Unit {status}", price=100000, status=status)
+            html = self.client.get(unit.get_absolute_url()).content.decode()
+            self.assertEqual(_ld(html, "Apartment")[0]["offers"]["availability"], availability, status)
+
+    def test_houses_and_villas_are_single_family_residences(self):
+        house_project = Project.objects.create(name="Aradippou Houses", location="Aradippou, Larnaca")
+        villa = Property.objects.create(project=house_project, name="Kalavryton 10", property_type=self.villa)
+        html = self.client.get(villa.get_absolute_url()).content.decode()
+        self.assertEqual(len(_ld(html, "SingleFamilyResidence")), 1)
+        html = self.client.get(house_project.get_absolute_url()).content.decode()
+        self.assertEqual(len(_ld(html, "Place")), 1)  # not an apartment complex
+
+    def test_inner_pages_have_matching_breadcrumbs(self):
+        expected = {
+            reverse("developments:contact"): "Contact Us",
+            reverse("about"): "About Us",
+            reverse("developments:project_list"): "Projects",
+            reverse("developments:property_list"): "Properties",
+            reverse("privacy"): "Privacy Policy",
+            reverse("cookies"): "Cookie Policy",
+            reverse("terms"): "Terms of Use",
+        }
+        for url, name in expected.items():
+            html = self.client.get(url).content.decode()
+            crumbs = _ld(html, "BreadcrumbList")[0]["itemListElement"]
+            self.assertEqual([c["name"] for c in crumbs], ["Home", name], url)
+            self.assertEqual(crumbs[-1]["item"], f"https://example.org{url}")
