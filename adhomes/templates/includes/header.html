@@ -1,4 +1,4 @@
-{% load static %}
+{% load static developments_extras %}
 <header class="header -type-9 js-header">
   <div data-anim="fade delay-3" class="header__container">
     <div class="header__left">
@@ -58,7 +58,7 @@
 
   <div class="menu__right">
     <div class="menuImage js-menuImage">
-      <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
+      {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="50vw" %}
     </div>
   </div>
 

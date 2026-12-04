@@ -606,3 +606,148 @@ class NavigationTests(TestCase):
         ]
         positions = [footer.index(link) for link in links]
         self.assertEqual(positions, sorted(positions))
+
+
+# ---------------------------------------------------------------------------
+# Roadmap 4.1 / 4.3: responsive images, upload cap, self-hosted fonts
+# ---------------------------------------------------------------------------
+def _jpeg(width, height, colour=(120, 90, 60)):
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), colour).save(buffer, "JPEG", quality=90)
+    return buffer.getvalue()
+
+
+class _MediaTestCase(TestCase):
+    """Uploads go to a throwaway MEDIA_ROOT; the image-info cache is cleared."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        self.media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media_root, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=self.media_root)
+        override.enable()
+        self.addCleanup(override.disable)
+        cache.clear()
+
+    def upload(self, name, data):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return SimpleUploadedFile(name, data, content_type="image/jpeg")
+
+
+class ResponsiveImageTests(_MediaTestCase):
+    def setUp(self):
+        super().setUp()
+        from .models import ProjectImage
+
+        self.project = Project.objects.create(name="Livadia Apartments")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.project.main_image = self.upload("hero.jpg", _jpeg(1800, 1200))
+            self.project.save()
+            ProjectImage.objects.create(project=self.project, image=self.upload("gallery.jpg", _jpeg(1000, 800)))
+
+    def test_copies_created_on_upload(self):
+        import os
+
+        from . import images
+
+        name = self.project.main_image.name
+        for width in (400, 800, 1200, 1600):
+            self.assertTrue(os.path.exists(os.path.join(self.media_root, images.variant_name(name, width))))
+        self.assertTrue(os.path.exists(os.path.join(self.media_root, name)))  # original kept
+
+    def test_project_page_hero_is_priority_and_gallery_is_lazy(self):
+        html = self.client.get(self.project.get_absolute_url()).content.decode()
+        name = self.project.main_image.name.rsplit("/", 1)[-1].replace(".", "_")
+        hero = next(tag for tag in html.split("<img")[1:] if 'fetchpriority="high"' in tag)
+        self.assertIn(f"resized/projects/{name}-400w.webp 400w", hero)
+        self.assertIn("1600w", hero)
+        self.assertIn('sizes="100vw"', hero)
+        self.assertIn('width="1800" height="1200"', hero)
+        self.assertNotIn('loading="lazy"', hero)
+        self.assertEqual(html.count('fetchpriority="high"'), 1)
+        gallery = next(tag for tag in html.split("<img")[1:] if "gallery_jpg" in tag)
+        self.assertIn('loading="lazy" decoding="async"', gallery)
+        self.assertIn("gallery_jpg-1000w.webp 1000w", gallery)  # never wider than the original
+        self.assertNotIn("1200w", gallery)
+
+    def test_missing_copies_fall_back_to_the_original(self):
+        import shutil
+
+        shutil.rmtree(f"{self.media_root}/resized")
+        cache.clear()
+        html = self.client.get(self.project.get_absolute_url()).content.decode()
+        hero = next(tag for tag in html.split("<img")[1:] if 'fetchpriority="high"' in tag)
+        self.assertNotIn("srcset", hero)
+        self.assertIn(f'src="{self.project.main_image.url}"', hero)
+        self.assertIn('width="1800" height="1200"', hero)
+
+    def test_command_is_safe_to_rerun_and_keeps_originals(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        path = f"{self.media_root}/{self.project.main_image.name}"
+        with open(path, "rb") as fh:
+            before = fh.read()
+        out = StringIO()
+        call_command("generate_image_variants", stdout=out)
+        self.assertIn("Copies created: 0.", out.getvalue())
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), before)
+
+
+class UploadCapTests(_MediaTestCase):
+    def test_large_upload_is_scaled_to_2400px(self):
+        from PIL import Image
+
+        project = Project.objects.create(name="Kiti", main_image=self.upload("big.jpg", _jpeg(3600, 2400)))
+        with Image.open(project.main_image.path) as image:
+            self.assertEqual(image.size, (2400, 1600))
+
+    def test_small_upload_is_stored_unchanged(self):
+        data = _jpeg(1200, 800)
+        project = Project.objects.create(name="Kiti", main_image=self.upload("small.jpg", data))
+        with open(project.main_image.path, "rb") as fh:
+            self.assertEqual(fh.read(), data)
+
+    def test_floor_plan_links_to_full_size_original(self):
+        project = Project.objects.create(name="Livadia Apartments")
+        unit = Property.objects.create(
+            project=project, name="Apartment 201", floor_plan=self.upload("plan.jpg", _jpeg(1500, 1000)),
+        )
+        html = self.client.get(unit.get_absolute_url()).content.decode()
+        self.assertIn(f'<a href="{unit.floor_plan.url}" class="floorPlan" target="_blank" rel="noopener">', html)
+        self.assertIn('alt="Floor plan for Apartment 201"', html)
+
+
+class StaticImageAndFontTests(TestCase):
+    def test_static_page_header_uses_webp_srcset_and_priority(self):
+        html = self.client.get(reverse("developments:contact")).content.decode()
+        hero = next(tag for tag in html.split("<img")[1:] if "kiti_jpg" in tag)
+        self.assertIn("/static/images/optimised/hero/hero-9/kiti_jpg-400w.webp 400w", hero)
+        self.assertIn('fetchpriority="high"', hero)
+        self.assertNotIn('loading="lazy"', hero)
+
+    def test_home_below_the_fold_images_are_lazy(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        map_img = next(tag for tag in html.split("<img")[1:] if "map4_png" in tag)
+        self.assertIn('loading="lazy" decoding="async"', map_img)
+        self.assertIn('srcset="', map_img)
+        self.assertNotIn("map4.png", html)  # the 1.5 MB original is no longer used
+        self.assertEqual(html.count('fetchpriority="high"'), 1)
+
+    def test_fonts_are_self_hosted(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        self.assertNotIn("fonts.googleapis.com", html)
+        self.assertNotIn("fonts.gstatic.com", html)
+        self.assertIn('rel="preload"', html)
+        self.assertIn("jost-latin.woff2", html)
+        privacy = self.client.get(reverse("privacy")).content.decode()
+        self.assertNotIn("Google Fonts", privacy)

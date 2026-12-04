@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static developments_extras %}
 
 {% block title %}A.D HOMESHELTER LTD — Property Development in Larnaca, Cyprus{% endblock %}
 
@@ -19,11 +19,7 @@
                 <div class="col-sm-10">
                   <div class="hero__content">
                     <div class="hero__bg">
-                      {% if project.main_image %}
-                        <img src="{{ project.main_image.url }}" alt="{{ project.main_image_alt|default:project.name }}">
-                      {% else %}
-                        <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="{{ project.name }}">
-                      {% endif %}
+                      {% img project.main_image alt=project.main_image_alt|default:project.name sizes="100vw" priority=forloop.first fallback="images/hero/hero-9/livadia.jpg" %}
                     </div>
 
                     <div class="hero__subtitle">
@@ -50,7 +46,7 @@
                 <div class="col-sm-10">
                   <div class="hero__content">
                     <div class="hero__bg">
-                      <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
+                      {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="100vw" priority=True %}
                     </div>
                     <div class="hero__subtitle">LIVADIA, LARNACA • UNDER CONSTRUCTION</div>
                     <h1 class="hero__title">Modern Living<br class="md:d-none"> In Livadia</h1>
@@ -90,8 +86,8 @@
           <div class="col-lg-6">
             <div class="imageGrid -type-1">
               <div class="imageGrid__images">
-                <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
-                <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
+                {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="(min-width: 992px) 40vw, 92vw" %}
+                {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="(min-width: 992px) 40vw, 92vw" %}
               </div>
             </div>
           </div>
@@ -147,11 +143,7 @@
             <div class="swiper-slide">
               <a href="{{ property.get_absolute_url }}" class="imageCard -type-2 hover-btn-explore">
                 <div class="imageCard__image relative ratio ratio-45:55">
-                  {% if property.main_image %}
-                    <img src="{{ property.main_image.url }}" alt="{{ property.main_image_alt|default:property.name }}" class="img-ratio">
-                  {% else %}
-                    <img src="{% static 'images/imageSlider/2/doubleroom.png' %}" alt="{{ property.name }}" class="img-ratio">
-                  {% endif %}
+                  {% img property.main_image alt=property.main_image_alt|default:property.name cls="img-ratio" sizes="(min-width: 1200px) 33vw, (min-width: 576px) 50vw, 100vw" fallback="images/imageSlider/2/doubleroom.png" %}
 
                   <div class="hover-btn-explore__item">
                     <button class="button text-white bg-dark-1 size-120 fw-500 rounded-full">Explore</button>
@@ -166,7 +158,7 @@
             <div class="swiper-slide">
               <a href="{% url 'developments:property_list' %}" class="imageCard -type-2 hover-btn-explore">
                 <div class="imageCard__image relative ratio ratio-45:55">
-                  <img src="{% static 'images/imageSlider/2/doubleroom.png' %}" alt="image" class="img-ratio">
+                  {% img "images/imageSlider/2/doubleroom.png" alt="image" cls="img-ratio" sizes="(min-width: 1200px) 33vw, (min-width: 576px) 50vw, 100vw" %}
                   <div class="hover-btn-explore__item">
                     <button class="button text-white bg-dark-1 size-120 fw-500 rounded-full">Explore</button>
                   </div>
@@ -282,15 +274,11 @@
       <div class="testimonialsSection__bg">
         <div class="testimonialsSection__images js-section-slider-testimonials-images">
           {% for project in featured_projects %}
-            {% if project.main_image %}
-              <img src="{{ project.main_image.url }}" alt="{{ project.main_image_alt|default:project.name }}">
-            {% else %}
-              <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="{{ project.name }}">
-            {% endif %}
+            {% img project.main_image alt=project.main_image_alt|default:project.name sizes="(min-width: 992px) 50vw, 100vw" fallback="images/hero/hero-9/livadia.jpg" %}
           {% empty %}
-            <img src="{% static 'images/hero/hero-9/livadia.jpg' %}" alt="image">
-            <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
-            <img src="{% static 'images/hero/hero-9/kiti.jpg' %}" alt="image">
+            {% img "images/hero/hero-9/livadia.jpg" alt="image" sizes="(min-width: 992px) 50vw, 100vw" %}
+            {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="(min-width: 992px) 50vw, 100vw" %}
+            {% img "images/hero/hero-9/kiti.jpg" alt="image" sizes="(min-width: 992px) 50vw, 100vw" %}
           {% endfor %}
         </div>
         <div class="bg-accent-2"></div>
@@ -373,7 +361,7 @@
                     <h4 class="mapPlacesCard__title text-white">LARNACA AIRPORT</h4>
                     <div class="mapPlacesCard__caption text-white">EASY ACCESS TO INTERNATIONAL TRAVEL</div>
                   </div>
-                  <img src="{% static 'images/tabs/1/airport.jpg' %}" alt="image" class="mapPlacesCard__image">
+                  {% img "images/tabs/1/airport.jpg" alt="image" cls="mapPlacesCard__image" sizes="(min-width: 992px) 20vw, 40vw" %}
                 </div>
 
                 <div class="mapPlacesCard isCardActive" data-map-card="bistro">
@@ -381,7 +369,7 @@
                     <h4 class="mapPlacesCard__title text-white">COASTLINE &amp; BEACHES</h4>
                     <div class="mapPlacesCard__caption text-white">CLOSE TO LARNACA'S SEAFRONT AND BEACH AREAS</div>
                   </div>
-                  <img src="{% static 'images/tabs/1/beach.jpeg' %}" alt="image" class="mapPlacesCard__image">
+                  {% img "images/tabs/1/beach.jpeg" alt="image" cls="mapPlacesCard__image" sizes="(min-width: 992px) 20vw, 40vw" %}
                 </div>
 
                 <div class="mapPlacesCard isCardActive" data-map-card="clinic">
@@ -389,7 +377,7 @@
                     <h4 class="mapPlacesCard__title text-white">HEALTHCARE</h4>
                     <div class="mapPlacesCard__caption text-white">CONVENIENT ACCESS TO HOSPITALS &amp; MEDICAL SERVICES</div>
                   </div>
-                  <img src="{% static 'images/tabs/1/hostipal.jpg' %}" alt="image" class="mapPlacesCard__image">
+                  {% img "images/tabs/1/hostipal.jpg" alt="image" cls="mapPlacesCard__image" sizes="(min-width: 992px) 20vw, 40vw" %}
                 </div>
 
                 <div class="mapPlacesCard isCardActive" data-map-card="edumy">
@@ -397,7 +385,7 @@
                     <h4 class="mapPlacesCard__title text-white">SCHOOLS &amp; EDUCATION</h4>
                     <div class="mapPlacesCard__caption text-white">ACCESS TO SHOPPING, DINING &amp; EVERYDAY SERVICES</div>
                   </div>
-                  <img src="{% static 'images/tabs/1/mall1.webp' %}" alt="image" class="mapPlacesCard__image">
+                  {% img "images/tabs/1/mall1.webp" alt="image" cls="mapPlacesCard__image" sizes="(min-width: 992px) 20vw, 40vw" %}
                 </div>
 
               </div>
@@ -405,7 +393,7 @@
 
             <div class="col-lg-7">
               <div class="mapPlaces__map">
-                <img src="{% static 'images/tabs/2/map4.png' %}" alt="map">
+                {% img "images/tabs/2/map4.png" alt="map" sizes="(min-width: 992px) 58vw, 100vw" %}
               </div>
             </div>
           </div>

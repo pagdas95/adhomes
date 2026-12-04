@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static developments_extras %}
 
 {% block title %}Contact Us — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Contact A.D Homeshelter in Larnaca, Cyprus. Call, WhatsApp or email us about our new homes and apartments. We usually reply within one working day.{% endblock %}
@@ -9,7 +9,7 @@
     {# Page header #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        <img src="{% static 'images/hero/hero-9/kiti.jpg' %}" alt="image">
+        {% img "images/hero/hero-9/kiti.jpg" alt="image" sizes="100vw" priority=True %}
       </div>
 
       <div class="container">

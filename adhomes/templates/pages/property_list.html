@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static humanize %}
+{% load static humanize developments_extras %}
 
 {% block title %}Properties — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Browse available apartments and properties across A.D Homeshelter's developments in Larnaca, Cyprus.{% endblock %}
@@ -9,7 +9,7 @@
     {# Page header #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
+        {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="100vw" priority=True %}
       </div>
 
       <div class="container">
@@ -36,11 +36,7 @@
           <div data-anim="slide-up delay-1" class="col-sm-6">
             <a href="{{ property.get_absolute_url }}" class="imageCard -type-2 hover-btn-explore">
               <div class="imageCard__image relative ratio ratio-69:50">
-                {% if property.main_image %}
-                  <img src="{{ property.main_image.url }}" alt="{{ property.main_image_alt|default:property.name }}" class="img-ratio">
-                {% else %}
-                  <img src="{% static 'images/imageSlider/2/doubleroom.png' %}" alt="{{ property.name }}" class="img-ratio">
-                {% endif %}
+                {% img property.main_image alt=property.main_image_alt|default:property.name cls="img-ratio" sizes="(min-width: 576px) 50vw, 100vw" fallback="images/imageSlider/2/doubleroom.png" %}
 
                 <div class="hover-btn-explore__item">
                   <button class="button text-white bg-dark-1 size-120 fw-500 rounded-full">Explore</button>

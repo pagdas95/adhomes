@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static developments_extras %}
 
 {# Shared layout for the legal pages (privacy, cookies, terms). #}
 
@@ -8,7 +8,7 @@
     {# Page header #}
     <section data-anim-wrap class="pageHeader -type-1">
       <div data-anim-child="fade delay-1" class="pageHeader__image">
-        <img src="{% static 'images/hero/hero-9/aradipou.jpg' %}" alt="image">
+        {% img "images/hero/hero-9/aradipou.jpg" alt="image" sizes="100vw" priority=True %}
       </div>
 
       <div class="container">
