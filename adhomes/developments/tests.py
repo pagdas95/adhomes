@@ -593,3 +593,16 @@ class NavigationTests(TestCase):
         )
         self.assertIn('id="site-menu"', html)
         self.assertIn('class="menu__close js-menuClose js-menu-button" aria-label="Close menu"', html)
+
+    def test_footer_menu_lists_projects_in_order(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        footer = html[html.index("<footer"):]
+        links = [
+            f'<a href="{reverse("developments:home")}">Home</a>',
+            f'<a href="{reverse("about")}">About</a>',
+            f'<a href="{reverse("developments:project_list")}">Projects</a>',
+            f'<a href="{reverse("developments:property_list")}">Properties</a>',
+            f'<a href="{reverse("developments:contact")}">Contact Us</a>',
+        ]
+        positions = [footer.index(link) for link in links]
+        self.assertEqual(positions, sorted(positions))

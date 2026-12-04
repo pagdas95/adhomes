@@ -99,11 +99,8 @@ document.addEventListener('click', (e) => {
 
   if (reduceMotion) {
     html.classList.add('reduce-motion')
-    // The theme starts its plugins on window load (after fonts); stop them after that.
-    window.addEventListener('load', () => {
-      const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()
-      ready.then(() => setTimeout(stopMotion, 0))
-    })
+    // The theme (main.js) starts its plugins on DOMContentLoaded; stop them right after.
+    document.addEventListener('DOMContentLoaded', () => setTimeout(stopMotion, 0))
     return
   }
 
@@ -187,12 +184,37 @@ function stopMotion() {
     }
   }).observe(menu, { attributes: true, attributeFilter: ['class'] })
 
+  const isVisible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+
+  // Focus order while the menu is open: the close control first (the round
+  // "X", or on phones, where that is hidden, the header menu button), then the
+  // menu's links and social icons. Tab / Shift+Tab cycle through these only.
+  function trapItems() {
+    const close = closeButton && isVisible(closeButton) ? closeButton : button
+    const rest = [...menu.querySelectorAll('a[href], button')].filter((el) => el !== closeButton && isVisible(el))
+    return [close, ...rest]
+  }
+
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !menu.classList.contains('-is-active')) return
-    // Go through the theme's own toggle so its open/closed state stays right.
-    if (closeButton) closeButton.click()
-    else button.click()
-    button.focus()
+    if (!menu.classList.contains('-is-active')) return
+
+    if (e.key === 'Escape') {
+      // Go through the theme's own toggle so its open/closed state stays right.
+      if (closeButton) closeButton.click()
+      else button.click()
+      button.focus()
+      return
+    }
+
+    if (e.key === 'Tab') {
+      const items = trapItems()
+      const i = items.indexOf(document.activeElement)
+      e.preventDefault()
+      let next
+      if (i === -1) next = e.shiftKey ? items[items.length - 1] : items[0]
+      else next = items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length]
+      next.focus()
+    }
   })
 })()
 
