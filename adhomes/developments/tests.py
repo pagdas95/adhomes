@@ -559,3 +559,50 @@ class ContactPageTests(TestCase):
         self.assertIn('type="date" name="preferred_date"', html)
         home = self.client.get(reverse("developments:home")).content.decode()
         self.assertNotIn('name="preferred_date"', home)  # no viewing date off project/unit pages
+
+
+class NavigationTests(TestCase):
+    """Roadmap 3.1 / 3.2: no preloader, accessible main navigation and menu button."""
+
+    def test_no_preloader_markup(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        self.assertNotIn("preloader", html)
+
+    def test_main_nav_has_label_and_marks_current_page(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        # Navigation lives in the menu overlay only (no inline desktop nav).
+        self.assertNotIn("header__nav", html)
+        self.assertEqual(html.count('aria-label="Main"'), 1)
+        self.assertIn('<nav class="menuNav js-menuNav" aria-label="Main">', html)
+        home = reverse("developments:home")
+        self.assertIn(f'<div class="menuNav__item"><a href="{home}" aria-current="page">Home</a></div>', html)
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_current_page_moves_with_the_page(self):
+        contact = reverse("developments:contact")
+        html = self.client.get(contact).content.decode()
+        self.assertIn(f'<a href="{contact}" aria-current="page">Contact us</a>', html)
+        self.assertEqual(html.count('aria-current="page"'), 1)
+        self.assertIn(f'<a href="{reverse("developments:home")}">Home</a>', html)
+
+    def test_menu_button_has_expanded_state_and_controls_menu(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        self.assertIn(
+            '<button type="button" class="header__menuBtn js-menu-button" aria-label="Open menu"'
+            ' aria-expanded="false" aria-controls="site-menu">', html,
+        )
+        self.assertIn('id="site-menu"', html)
+        self.assertIn('class="menu__close js-menuClose js-menu-button" aria-label="Close menu"', html)
+
+    def test_footer_menu_lists_projects_in_order(self):
+        html = self.client.get(reverse("developments:home")).content.decode()
+        footer = html[html.index("<footer"):]
+        links = [
+            f'<a href="{reverse("developments:home")}">Home</a>',
+            f'<a href="{reverse("about")}">About</a>',
+            f'<a href="{reverse("developments:project_list")}">Projects</a>',
+            f'<a href="{reverse("developments:property_list")}">Properties</a>',
+            f'<a href="{reverse("developments:contact")}">Contact Us</a>',
+        ]
+        positions = [footer.index(link) for link in links]
+        self.assertEqual(positions, sorted(positions))

@@ -16,11 +16,26 @@ App.html = document.querySelector('html');
 App.body = document.querySelector('body');
 App.SMcontroller = new ScrollMagic.Controller();
 
-window.onload = function () {
-  document.fonts.ready.then(function () {
-    initialReveal()
-  })
+// A.D Homeshelter change (roadmap 3, follow-up): the theme waited for window
+// "load" plus web fonts before initialising anything, so on a slow connection
+// the menu, request popup and forms did nothing until every image had loaded.
+// Initialise on DOMContentLoaded instead; once images and fonts are in, let the
+// size-dependent plugins (sliders, scroll triggers) re-measure.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initialReveal)
+} else {
+  initialReveal()
 }
+
+window.addEventListener('load', function () {
+  document.fonts.ready.then(function () {
+    document.querySelectorAll('.swiper-initialized, .swiper-container-initialized').forEach(function (el) {
+      if (el.swiper) el.swiper.update()
+    })
+    ScrollTrigger.refresh()
+    App.SMcontroller.update(true)
+  })
+})
 
 function initialReveal() {
   const preloader = document.querySelector('.js-preloader')

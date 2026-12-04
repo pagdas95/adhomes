@@ -108,11 +108,27 @@
   flex-shrink: 0;
 }
 
+/* Phones: one compact bar along the bottom edge (about 90px tall at 390px). */
 @media (max-width: 575px) {
   .cookieBanner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 15px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: 12px;
+    padding: 10px 12px 10px 14px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    border-left-width: 3px;
+  }
+
+  .cookieBanner__text {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .cookieBanner__button.button.-md {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
   }
 }
 
@@ -550,5 +566,96 @@ legend.contactForm__caption {
   body.has-mobileBar .cookieBanner,
   body.has-mobileBar .toast {
     bottom: calc(var(--mobileBar-height) + env(safe-area-inset-bottom) + 12px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Roadmap 3.1: motion. The preloader is gone; scroll reveals are an extra.
+   The theme hides [data-anim] elements until they get .is-in-view. Here they
+   stay visible unless project.js has started its reveal (html.anim-ready), so
+   nothing is left at opacity 0 if JavaScript fails or is slow.
+   --------------------------------------------------------------------------- */
+html:not(.anim-ready) [data-anim],
+html:not(.anim-ready) [data-anim-child] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+html:not(.anim-ready) [data-anim-wrap] {
+  pointer-events: auto;
+}
+
+/* Set for one frame while project.js hides below-the-fold content, so it
+   doesn't visibly fade out first. */
+html.anim-init [data-anim],
+html.anim-init [data-anim-child] {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-anim],
+  [data-anim-child] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    pointer-events: auto !important;
+  }
+
+  [data-anim-wrap] {
+    pointer-events: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Roadmap 3.2: navigation, header, cookie bar, back-to-top.
+   --------------------------------------------------------------------------- */
+
+.menu .menuNav__item > a[aria-current="page"] {
+  color: var(--color-accent-1);
+}
+
+/* Closed menu: hidden from keyboard and screen readers (visibility), after
+   the theme's fade-out. */
+.menu {
+  visibility: hidden;
+  transition: visibility 0s linear 0.5s;
+}
+
+.menu.-is-active {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.menu__close {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.menu .menuNav__item > a:focus-visible,
+.menu .menuNav__socials > a:focus-visible,
+.menu__close:focus-visible {
+  outline: 2px solid var(--color-accent-1);
+  outline-offset: 2px;
+}
+
+/* Sticky header: solid dark at once, no half-transparent fade over content. */
+.header.-type-9.-is-sticky,
+.header.-type-9.-is-sticky .header__logo {
+  transition: none;
+}
+
+/* Keep the footer's last row clear of the back-to-top button
+   (100px + 30px from the edge on desktop, 60px + 20px on phones). */
+@media (min-width: 768px) {
+  .footer.-type-2 .footer__bottom {
+    padding-right: 130px;
+  }
+}
+
+@media (max-width: 767px) {
+  .footer.-type-2 .footer__bottom {
+    padding-bottom: 80px;
   }
 }

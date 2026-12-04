@@ -2,7 +2,7 @@
 <header class="header -type-9 js-header">
   <div data-anim="fade delay-3" class="header__container">
     <div class="header__left">
-      <button class="header__menuBtn js-menu-button" aria-label="Menu">
+      <button type="button" class="header__menuBtn js-menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu">
         <i></i>
       </button>
 
@@ -43,30 +43,17 @@
   </div>
 </header>
 
-<div class="menu -top-header js-menu">
+{# Menu overlay, on all screen sizes. Hidden from keyboard and screen readers while closed (project.css). #}
+<div class="menu -top-header js-menu" id="site-menu">
   <div class="menu__left">
-    <div class="menuNav js-menuNav">
-      <div class="menuNav__item">
-        <a href="{% url 'developments:home' %}">HOME</a>
-      </div>
-      <div class="menuNav__item">
-        <a href="{% url 'about' %}">ABOUT</a>
-      </div>
-      <div class="menuNav__item">
-        <a href="{% url 'developments:project_list' %}">PROJECTS</a>
-      </div>
-      <div class="menuNav__item">
-        <a href="{% url 'developments:property_list' %}">PROPERTIES</a>
-      </div>
-      <div class="menuNav__item">
-        <a href="{% url 'developments:contact' %}">CONTACT US</a>
-      </div>
+    <nav class="menuNav js-menuNav" aria-label="Main">
+      {% include "includes/main_nav.html" %}
       {# Phones only (project.css): the header has no room for these there. #}
       <div class="menuNav__socials">
         {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}
         {% include "includes/social_link.html" with url=company.instagram_url network="Instagram" extra="icon-instagram" text="" %}
       </div>
-    </div>
+    </nav>
   </div>
 
   <div class="menu__right">
@@ -75,7 +62,7 @@
     </div>
   </div>
 
-  <div class="menu__close js-menuClose js-menu-button">
-    <i class="icon-cross"></i>
-  </div>
+  <button type="button" class="menu__close js-menuClose js-menu-button" aria-label="Close menu">
+    <i class="icon-cross" aria-hidden="true"></i>
+  </button>
 </div>
