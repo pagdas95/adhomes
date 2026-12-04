@@ -1,10 +1,9 @@
 {% comment %}
-Main navigation links, shared by the desktop header nav and the menu overlay.
-Params: item_class (wrapper class per link), contact_label.
+Main navigation links for the menu overlay (includes/header.html): the single source of these links.
 The link for the current page gets aria-current="page".
 {% endcomment %}{% url 'developments:home' as nav_home %}{% url 'about' as nav_about %}{% url 'developments:project_list' as nav_projects %}{% url 'developments:property_list' as nav_properties %}{% url 'developments:contact' as nav_contact %}
-<div class="{{ item_class }}"><a href="{{ nav_home }}"{% if request.path == nav_home %} aria-current="page"{% endif %}>Home</a></div>
-<div class="{{ item_class }}"><a href="{{ nav_about }}"{% if request.path == nav_about %} aria-current="page"{% endif %}>About</a></div>
-<div class="{{ item_class }}"><a href="{{ nav_projects }}"{% if request.path == nav_projects %} aria-current="page"{% endif %}>Projects</a></div>
-<div class="{{ item_class }}"><a href="{{ nav_properties }}"{% if request.path == nav_properties %} aria-current="page"{% endif %}>Properties</a></div>
-<div class="{{ item_class }}"><a href="{{ nav_contact }}"{% if request.path == nav_contact %} aria-current="page"{% endif %}>{{ contact_label }}</a></div>
+<div class="menuNav__item"><a href="{{ nav_home }}"{% if request.path == nav_home %} aria-current="page"{% endif %}>Home</a></div>
+<div class="menuNav__item"><a href="{{ nav_about }}"{% if request.path == nav_about %} aria-current="page"{% endif %}>About</a></div>
+<div class="menuNav__item"><a href="{{ nav_projects }}"{% if request.path == nav_projects %} aria-current="page"{% endif %}>Projects</a></div>
+<div class="menuNav__item"><a href="{{ nav_properties }}"{% if request.path == nav_properties %} aria-current="page"{% endif %}>Properties</a></div>
+<div class="menuNav__item"><a href="{{ nav_contact }}"{% if request.path == nav_contact %} aria-current="page"{% endif %}>Contact us</a></div>

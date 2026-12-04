@@ -11,11 +11,6 @@
         <img src="{% static 'images/general/ad_homeshelter_black_75_percent_smaller.svg' %}" style="max-width: 70%;" alt="A.D Homeshelter logo">
       </a>
 
-      {# Inline navigation from 1200px up; the menu button takes over below (project.css). #}
-      <nav class="header__nav" aria-label="Main">
-        {% include "includes/main_nav.html" with item_class="header__navItem" contact_label="Contact" %}
-      </nav>
-
       {# Phone / WhatsApp shortcuts, shown below 992px only (project.css). #}
       {% if company.phone_link or company.whatsapp_url %}
       <div class="header__quick">
@@ -48,11 +43,11 @@
   </div>
 </header>
 
-{# Menu overlay (below 1200px). Hidden from keyboard and screen readers while closed (project.css). #}
+{# Menu overlay, on all screen sizes. Hidden from keyboard and screen readers while closed (project.css). #}
 <div class="menu -top-header js-menu" id="site-menu">
   <div class="menu__left">
     <nav class="menuNav js-menuNav" aria-label="Main">
-      {% include "includes/main_nav.html" with item_class="menuNav__item" contact_label="Contact us" %}
+      {% include "includes/main_nav.html" %}
       {# Phones only (project.css): the header has no room for these there. #}
       <div class="menuNav__socials">
         {% include "includes/social_link.html" with url=company.facebook_url network="Facebook" extra="icon-facebook" text="" %}

@@ -570,19 +570,19 @@ class NavigationTests(TestCase):
 
     def test_main_nav_has_label_and_marks_current_page(self):
         html = self.client.get(reverse("developments:home")).content.decode()
-        # Desktop header nav and the menu overlay nav.
-        self.assertIn('<nav class="header__nav" aria-label="Main">', html)
+        # Navigation lives in the menu overlay only (no inline desktop nav).
+        self.assertNotIn("header__nav", html)
+        self.assertEqual(html.count('aria-label="Main"'), 1)
         self.assertIn('<nav class="menuNav js-menuNav" aria-label="Main">', html)
         home = reverse("developments:home")
-        self.assertEqual(html.count(f'<a href="{home}" aria-current="page">Home</a>'), 2)
-        self.assertEqual(html.count('aria-current="page"'), 2)
+        self.assertIn(f'<div class="menuNav__item"><a href="{home}" aria-current="page">Home</a></div>', html)
+        self.assertEqual(html.count('aria-current="page"'), 1)
 
     def test_current_page_moves_with_the_page(self):
         contact = reverse("developments:contact")
         html = self.client.get(contact).content.decode()
-        self.assertIn(f'<a href="{contact}" aria-current="page">Contact</a>', html)
         self.assertIn(f'<a href="{contact}" aria-current="page">Contact us</a>', html)
-        self.assertEqual(html.count('aria-current="page"'), 2)
+        self.assertEqual(html.count('aria-current="page"'), 1)
         self.assertIn(f'<a href="{reverse("developments:home")}">Home</a>', html)
 
     def test_menu_button_has_expanded_state_and_controls_menu(self):
