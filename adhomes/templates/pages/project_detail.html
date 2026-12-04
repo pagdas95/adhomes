@@ -155,6 +155,15 @@
           {% endfor %}
 
         </div>
+
+        <div class="mt-60 md:mt-40">
+          <a href="{% url 'developments:property_list' %}?project={{ project.slug|urlencode }}" class="arrowButton -type-1 text-18 text-white md:text-16">
+            <span class="flex-center rounded-full bg-white text-dark-1">
+              <i class="icon-top-right-arrow" aria-hidden="true"></i>
+            </span>
+            View all available units in {{ project.name }}
+          </a>
+        </div>
       </div>
     </section>
     {% endif %}

@@ -1,11 +1,16 @@
 import logging
 from urllib.parse import parse_qs
+from urllib.parse import urlencode
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.core.mail import EmailMessage
+from django.db.models import Case
+from django.db.models import IntegerField
+from django.db.models import Value
+from django.db.models import When
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -16,6 +21,7 @@ from django.views.generic import DetailView, ListView, TemplateView
 from .contact_links import whatsapp_url
 from .forms import LeadForm
 from .forms import ProjectUpdatesForm
+from .forms import PropertyFilterForm
 from .models import Lead, Project, Property
 
 logger = logging.getLogger(__name__)
@@ -36,6 +42,19 @@ def mobile_bar_context(request, obj, label, *, is_sold=False):
     }
 
 
+def sale_order(queryset):
+    """Units still on sale first: Available and Under construction, then
+    Reserved, then Sold; within a group by project, then unit name."""
+    return queryset.annotate(
+        sale_group=Case(
+            When(status__in=[Property.Status.AVAILABLE, Property.Status.UNDER_CONSTRUCTION], then=Value(0)),
+            When(status=Property.Status.RESERVED, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        ),
+    ).order_by("sale_group", "project__order", "project__name", "name")
+
+
 class HomeView(TemplateView):
     """Homepage. Feeds the three curated showcases, each capped at 5."""
 
@@ -52,16 +71,24 @@ class HomeView(TemplateView):
             Project.objects.filter(show_in_featured=True)
             .order_by("order", "-created")[: Project.MAX_FEATURED]
         )
-        ctx["featured_properties"] = (
-            Property.objects.filter(is_featured=True)
+        # "Choose an apartment": units not sold, in the list's order; units
+        # the admin marked featured come first within each group. The
+        # section is hidden when every unit is sold.
+        unsold = (
+            Property.objects.exclude(status=Property.Status.SOLD)
             .select_related("project", "property_type")
-            .order_by("order", "name")[: Property.MAX_FEATURED]
+        )
+        ctx["featured_properties"] = list(
+            sale_order(unsold).order_by(
+                "sale_group", "-is_featured", "project__order", "project__name", "name",
+            )[: Property.MAX_FEATURED],
         )
         return ctx
 
 
 class PropertyListView(ListView):
-    """All properties. No filtering yet (kept deliberately simple)."""
+    """All properties, with optional GET filters (PropertyFilterForm).
+    Units on sale are listed first, sold ones last (sale_order)."""
 
     model = Property
     template_name = "pages/property_list.html"
@@ -69,10 +96,18 @@ class PropertyListView(ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        return (
-            Property.objects.select_related("project", "property_type")
-            .order_by("order", "name")
-        )
+        self.filter_form = PropertyFilterForm(self.request.GET)
+        queryset = Property.objects.select_related("project", "property_type")
+        return sale_order(self.filter_form.filter(queryset))
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        active = self.filter_form.active_filters()
+        ctx["filter_form"] = self.filter_form
+        ctx["filters_active"] = bool(active)
+        # Query string of the active filters, for pagination links.
+        ctx["filter_query"] = urlencode(active)
+        return ctx
 
 
 class ProjectDetailView(DetailView):

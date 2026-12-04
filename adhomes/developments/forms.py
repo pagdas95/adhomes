@@ -5,6 +5,9 @@ from django.core import signing
 from django.utils import timezone
 
 from .models import Lead
+from .models import Project
+from .models import Property
+from .models import PropertyType
 
 # Submissions faster than this after the form was rendered are treated as bots.
 MIN_SUBMIT_SECONDS = 3
@@ -145,3 +148,74 @@ class ProjectUpdatesForm(ProtectedLeadForm):
         if commit:
             lead.save()
         return lead
+
+
+class PropertyFilterForm(forms.Form):
+    """GET filters on /properties/ (roadmap 4.7). Every field is optional; a
+    field with an invalid value (?bedrooms=abc, an unknown project) is simply
+    ignored, so a bad URL never errors."""
+
+    # "Not sold" backs the sold-unit page's "See available units" link: units
+    # still on sale are mostly "Under construction", not "Available".
+    NOT_SOLD = "not_sold"
+    STATUS_CHOICES = [
+        ("", "Any"),
+        (NOT_SOLD, "Not sold"),
+        (Property.Status.AVAILABLE, "Available"),
+        (Property.Status.RESERVED, "Reserved"),
+        (Property.Status.UNDER_CONSTRUCTION, "Under construction"),
+        (Property.Status.SOLD, "Sold"),
+    ]
+    BEDROOM_CHOICES = [("", "Any"), ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4+")]
+    BEDROOMS_OR_MORE = 4  # "4" means 4 or more
+
+    project = forms.ModelChoiceField(
+        queryset=Project.objects.none(), to_field_name="slug",
+        required=False, empty_label="Any",
+    )
+    bedrooms = forms.ChoiceField(choices=BEDROOM_CHOICES, required=False)
+    type = forms.ModelChoiceField(
+        queryset=PropertyType.objects.none(), to_field_name="slug",
+        required=False, empty_label="Any", label="Property type",
+    )
+    status = forms.ChoiceField(choices=STATUS_CHOICES, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only projects and types that have units, so no option is a dead end.
+        self.fields["project"].queryset = (
+            Project.objects.filter(properties__isnull=False).distinct().order_by("order", "name")
+        )
+        self.fields["type"].queryset = (
+            PropertyType.objects.filter(properties__isnull=False).distinct().order_by("order", "name")
+        )
+
+    def valid_data(self):
+        """Cleaned values of the fields that validated; invalid ones are dropped."""
+        self.is_valid()
+        return {k: v for k, v in self.cleaned_data.items() if v not in (None, "")}
+
+    def active_filters(self):
+        """{field: submitted value} of the valid, non-empty filters, in field
+        order (used to rebuild pagination links)."""
+        valid = self.valid_data()
+        return {name: self.data[name] for name in self.fields if name in valid}
+
+    def filter(self, queryset):
+        data = self.valid_data()
+        if "project" in data:
+            queryset = queryset.filter(project=data["project"])
+        if "type" in data:
+            queryset = queryset.filter(property_type=data["type"])
+        if "bedrooms" in data:
+            bedrooms = int(data["bedrooms"])
+            if bedrooms >= self.BEDROOMS_OR_MORE:
+                queryset = queryset.filter(bedrooms__gte=bedrooms)
+            else:
+                queryset = queryset.filter(bedrooms=bedrooms)
+        status = data.get("status")
+        if status == self.NOT_SOLD:
+            queryset = queryset.exclude(status=Property.Status.SOLD)
+        elif status:
+            queryset = queryset.filter(status=status)
+        return queryset

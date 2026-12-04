@@ -249,7 +249,8 @@ class PropertyDetailTests(TestCase):
         html = self.get(status=Property.Status.SOLD)
         self.assertNotIn("REQUEST A VIEWING", html)
         self.assertIn("See available units", html)
-        self.assertIn(f'href="{reverse("developments:property_list")}"', html)
+        # 4.7: the link opens the list filtered to units not yet sold.
+        self.assertIn(f'href="{reverse("developments:property_list")}?status=not_sold"', html)
 
 
 class CompanySettingsTests(TestCase):
@@ -987,3 +988,298 @@ class StructuredDataTests(TestCase):
             crumbs = _ld(html, "BreadcrumbList")[0]["itemListElement"]
             self.assertEqual([c["name"] for c in crumbs], ["Home", name], url)
             self.assertEqual(crumbs[-1]["item"], f"https://example.org{url}")
+
+
+# ---------------------------------------------------------------------------
+# Phase 4B: property filters (4.7)
+# ---------------------------------------------------------------------------
+@override_settings(SITE_URL="https://example.org")
+class PropertyFilterTests(TestCase):
+    url = reverse("developments:property_list")
+
+    @classmethod
+    def setUpTestData(cls):
+        from .models import PropertyType
+
+        apartment = PropertyType.objects.create(name="2 Bedroom Apartment")
+        villa = PropertyType.objects.create(name="Villa")
+        cls.livadia = Project.objects.create(name="Livadia Apartments")
+        cls.aradippou = Project.objects.create(name="Aradippou Houses")
+        status = Property.Status
+
+        def unit(project, name, unit_status, bedrooms, unit_type):
+            return Property.objects.create(
+                project=project, name=name, status=unit_status, bedrooms=bedrooms, property_type=unit_type,
+            )
+
+        cls.a1 = unit(cls.livadia, "Apartment 101", status.UNDER_CONSTRUCTION, 2, apartment)
+        cls.a2 = unit(cls.livadia, "Apartment 102", status.AVAILABLE, 2, apartment)
+        cls.a3 = unit(cls.livadia, "Apartment 103", status.RESERVED, 1, apartment)
+        cls.a4 = unit(cls.livadia, "Apartment 104", status.SOLD, 2, apartment)
+        cls.b1 = unit(cls.aradippou, "Villa 1", status.SOLD, 4, villa)
+        cls.b2 = unit(cls.aradippou, "Villa 2", status.AVAILABLE, 5, villa)
+
+    def names(self, query=""):
+        resp = self.client.get(self.url + query)
+        self.assertEqual(resp.status_code, 200, query)
+        return [p.name for p in resp.context["properties"]]
+
+    def test_project_filter(self):
+        self.assertCountEqual(
+            self.names("?project=livadia-apartments"),
+            ["Apartment 101", "Apartment 102", "Apartment 103", "Apartment 104"],
+        )
+
+    def test_bedrooms_filter(self):
+        self.assertCountEqual(self.names("?bedrooms=2"), ["Apartment 101", "Apartment 102", "Apartment 104"])
+        self.assertEqual(self.names("?bedrooms=1"), ["Apartment 103"])
+        # "4" is 4 or more.
+        self.assertCountEqual(self.names("?bedrooms=4"), ["Villa 1", "Villa 2"])
+
+    def test_type_filter(self):
+        self.assertCountEqual(self.names("?type=villa"), ["Villa 1", "Villa 2"])
+
+    def test_status_filter(self):
+        self.assertEqual(self.names("?status=reserved"), ["Apartment 103"])
+        self.assertEqual(self.names("?status=under_construction"), ["Apartment 101"])
+        self.assertCountEqual(self.names("?status=sold"), ["Apartment 104", "Villa 1"])
+        self.assertCountEqual(self.names("?status=available"), ["Apartment 102", "Villa 2"])
+        self.assertCountEqual(
+            self.names("?status=not_sold"),
+            ["Apartment 101", "Apartment 102", "Apartment 103", "Villa 2"],
+        )
+
+    def test_combined_filters(self):
+        self.assertEqual(self.names("?project=livadia-apartments&bedrooms=2&status=available"), ["Apartment 102"])
+        self.assertEqual(self.names("?project=aradippou-houses&type=villa&status=not_sold"), ["Villa 2"])
+        self.assertEqual(self.names("?project=aradippou-houses&bedrooms=1"), [])
+
+    def test_invalid_values_are_ignored(self):
+        everything = self.names()
+        self.assertEqual(len(everything), 6)
+        for query in ("?bedrooms=abc", "?project=no-such-project", "?type=castle", "?status=bogus",
+                      "?bedrooms=-1&status=%00", "?project=&bedrooms="):
+            self.assertEqual(self.names(query), everything, query)
+        # A valid filter still applies next to an invalid one.
+        self.assertEqual(len(self.names("?project=livadia-apartments&bedrooms=abc")), 4)
+        html = self.client.get(self.url + "?bedrooms=abc").content.decode()
+        self.assertNotIn('name="robots"', html)
+
+    def test_default_order_on_sale_first_sold_last(self):
+        # Available + Under construction (by project, then name), Reserved, Sold.
+        self.assertEqual(self.names(), [
+            "Villa 2", "Apartment 101", "Apartment 102",
+            "Apartment 103",
+            "Villa 1", "Apartment 104",
+        ])
+
+    def test_results_count_and_clear_link(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("6 properties", html)
+        self.assertNotIn("Clear filters", html)
+        html = self.client.get(self.url + "?status=reserved").content.decode()
+        self.assertIn("1 property", html)
+        self.assertIn("Clear filters", html)
+        self.assertIn('<option value="reserved" selected>', html)
+
+    def test_filtered_page_noindex_and_clean_canonical(self):
+        html = self.client.get(self.url + "?project=livadia-apartments&utm_source=x").content.decode()
+        self.assertIn('<meta name="robots" content="noindex, follow">', html)
+        self.assertIn('<link rel="canonical" href="https://example.org/properties/">', html)
+        self.assertIn('<meta property="og:url" content="https://example.org/properties/">', html)
+        html = self.client.get(self.url).content.decode()
+        self.assertNotIn('name="robots"', html)
+        self.assertIn('<link rel="canonical" href="https://example.org/properties/">', html)
+
+    def test_pagination_keeps_filters(self):
+        for i in range(12):
+            Property.objects.create(project=self.livadia, name=f"Extra {i:02}", bedrooms=2)
+        html = self.client.get(self.url + "?project=livadia-apartments&utm_source=x").content.decode()
+        self.assertIn('href="?project=livadia-apartments&amp;page=2"', html)
+        # Only the filters are carried over, not tracking parameters.
+        pagination = html.split('class="pagination')[1].split("</section>")[0]
+        self.assertNotIn("utm_source", pagination)
+        # Page 2 of a filtered view: still noindex, canonical the clean list.
+        html = self.client.get(self.url + "?project=livadia-apartments&page=2").content.decode()
+        self.assertIn('<link rel="canonical" href="https://example.org/properties/">', html)
+        self.assertIn('name="robots" content="noindex, follow"', html)
+        # Unfiltered pagination keeps ?page=N as before.
+        html = self.client.get(self.url + "?page=2").content.decode()
+        self.assertIn('<link rel="canonical" href="https://example.org/properties/?page=2">', html)
+        self.assertIn('href="?page=1"', html)
+        self.assertNotIn('name="robots"', html)
+
+    def test_sitemap_unchanged(self):
+        xml = self.client.get("/sitemap.xml").content.decode()
+        self.assertIn("/properties/</loc>", xml)
+        self.assertNotIn("?project=", xml)
+        self.assertNotIn("?status=", xml)
+
+    def test_homepage_lists_only_unsold_units(self):
+        self.a4.is_featured = True
+        self.a4.save()
+        units = self.client.get("/").context["featured_properties"]
+        names = [p.name for p in units]
+        self.assertNotIn("Apartment 104", names)
+        self.assertNotIn("Villa 1", names)
+        self.assertEqual(names, ["Villa 2", "Apartment 101", "Apartment 102", "Apartment 103"])
+
+    def test_homepage_featured_first_within_group(self):
+        self.a2.is_featured = True
+        self.a2.save()
+        names = [p.name for p in self.client.get("/").context["featured_properties"]]
+        self.assertEqual(names[0], "Apartment 102")
+
+    def test_homepage_section_hidden_when_all_sold(self):
+        Property.objects.update(status=Property.Status.SOLD)
+        html = self.client.get("/").content.decode()
+        self.assertNotIn("CHOOSE AN</span><br>", html)
+
+    def test_project_page_links_to_its_units(self):
+        html = self.client.get(self.livadia.get_absolute_url()).content.decode()
+        self.assertIn(
+            'href="/properties/?project=livadia-apartments" class="arrowButton',
+            html,
+        )
+        self.assertIn("View all available units in Livadia Apartments", html)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4B: security hardening (4.9)
+# ---------------------------------------------------------------------------
+class ErrorPageTests(TestCase):
+    def test_404_is_friendly_and_has_404_status(self):
+        resp = self.client.get("/no-such-page/")
+        self.assertEqual(resp.status_code, 404)
+        html = resp.content.decode()
+        self.assertNotIn("Resolver404", html)
+        self.assertIn("Page not found", html)
+        for name in ("home", "project_list", "property_list", "contact"):
+            self.assertIn(f'href="{reverse("developments:" + name)}"', html)
+        self.assertNotIn('rel="canonical"', html)
+
+    def test_404_for_missing_object_hides_exception(self):
+        resp = self.client.get("/properties/no-such-unit/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertNotIn("No property found", resp.content.decode())
+        self.assertNotIn("matching the query", resp.content.decode())
+
+    def test_500_template_has_links_and_no_details(self):
+        from django.template.loader import render_to_string
+
+        html = render_to_string("500.html")
+        self.assertIn("Something went wrong", html)
+        self.assertIn(f'href="{reverse("developments:contact")}"', html)
+
+
+def _production_settings():
+    """config.settings.production imported with dummy env values, so the real
+    production values (HSTS, CSP, sign-up, DEBUG) are what the tests check."""
+    import importlib
+    import os
+    import sys
+    from unittest import mock
+
+    env = {
+        "DJANGO_SECRET_KEY": "test-only", "DJANGO_ADMIN_URL": "secret-admin/",
+        "EMAIL_HOST": "smtp.example.com", "EMAIL_HOST_USER": "u", "EMAIL_HOST_PASSWORD": "p",
+        "SENTRY_DSN": "",
+    }
+    keep = ("DJANGO_SECURE_HSTS_SECONDS", "DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS",
+            "DJANGO_CSP_ENFORCE", "DJANGO_ACCOUNT_ALLOW_REGISTRATION", "DJANGO_DEBUG")
+    with mock.patch.dict(os.environ, env):
+        for key in keep:
+            os.environ.pop(key, None)
+        sys.modules.pop("config.settings.production", None)
+        module = importlib.import_module("config.settings.production")
+    sys.modules.pop("config.settings.production", None)
+    return module
+
+
+class SecurityHeaderTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.prod = _production_settings()
+
+    def prod_settings(self):
+        return override_settings(
+            SECURE_HSTS_SECONDS=self.prod.SECURE_HSTS_SECONDS,
+            SECURE_HSTS_INCLUDE_SUBDOMAINS=self.prod.SECURE_HSTS_INCLUDE_SUBDOMAINS,
+            SECURE_HSTS_PRELOAD=self.prod.SECURE_HSTS_PRELOAD,
+            SECURE_CONTENT_TYPE_NOSNIFF=self.prod.SECURE_CONTENT_TYPE_NOSNIFF,
+            SECURE_CSP=getattr(self.prod, "SECURE_CSP", {}),
+            SECURE_CSP_REPORT_ONLY=getattr(self.prod, "SECURE_CSP_REPORT_ONLY", {}),
+        )
+
+    def test_production_values(self):
+        self.assertEqual(self.prod.SECURE_HSTS_SECONDS, 31536000)
+        self.assertFalse(self.prod.SECURE_HSTS_INCLUDE_SUBDOMAINS)
+        self.assertFalse(self.prod.SECURE_HSTS_PRELOAD)
+        self.assertFalse(self.prod.DEBUG)
+        self.assertFalse(self.prod.ACCOUNT_ALLOW_REGISTRATION)
+        self.assertNotEqual(self.prod.ADMIN_URL, "admin/")
+        # Report-only until switched to enforcing.
+        self.assertFalse(getattr(self.prod, "SECURE_CSP", {}))
+        self.assertTrue(self.prod.SECURE_CSP_REPORT_ONLY)
+
+    def test_headers_on_pages(self):
+        with self.prod_settings():
+            resp = self.client.get("/", secure=True)
+        self.assertEqual(resp.headers["Strict-Transport-Security"], "max-age=31536000")
+        self.assertEqual(resp.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(resp.headers["Referrer-Policy"], "same-origin")
+        self.assertEqual(resp.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            resp.headers["Permissions-Policy"],
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+        )
+        self.assertNotIn("Content-Security-Policy", resp.headers)
+        csp = resp.headers["Content-Security-Policy-Report-Only"]
+        self.assertIn("default-src 'self'", csp)
+        self.assertIn("style-src 'self' 'unsafe-inline'", csp)
+        self.assertIn("img-src 'self' data:", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertNotIn("unsafe-eval", csp)
+
+    def test_inline_script_carries_the_csp_nonce(self):
+        import re
+
+        with self.prod_settings():
+            resp = self.client.get("/", secure=True)
+        nonce = re.search(r"script-src 'self' 'nonce-([^']+)'", resp.headers["Content-Security-Policy-Report-Only"])
+        self.assertIsNotNone(nonce)
+        self.assertIn(f'<script nonce="{nonce.group(1)}">', resp.content.decode())
+
+    def test_enforcing_switch(self):
+        import os
+        from unittest import mock
+
+        with mock.patch.dict(os.environ, {"DJANGO_CSP_ENFORCE": "True"}):
+            prod = _production_settings_enforced()
+        self.assertTrue(prod.SECURE_CSP)
+        self.assertFalse(getattr(prod, "SECURE_CSP_REPORT_ONLY", {}))
+
+    def test_signup_closed(self):
+        with override_settings(ACCOUNT_ALLOW_REGISTRATION=self.prod.ACCOUNT_ALLOW_REGISTRATION):
+            html = self.client.get(reverse("account_signup")).content.decode()
+        self.assertNotIn('name="password1"', html)
+
+
+def _production_settings_enforced():
+    """Like _production_settings() but keeps DJANGO_CSP_ENFORCE from the env."""
+    import importlib
+    import os
+    import sys
+    from unittest import mock
+
+    env = {
+        "DJANGO_SECRET_KEY": "test-only", "DJANGO_ADMIN_URL": "secret-admin/",
+        "EMAIL_HOST": "smtp.example.com", "EMAIL_HOST_USER": "u", "EMAIL_HOST_PASSWORD": "p",
+        "SENTRY_DSN": "",
+    }
+    with mock.patch.dict(os.environ, env):
+        sys.modules.pop("config.settings.production", None)
+        module = importlib.import_module("config.settings.production")
+    sys.modules.pop("config.settings.production", None)
+    return module

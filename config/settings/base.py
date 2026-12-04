@@ -157,6 +157,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "adhomes.developments.middleware.PermissionsPolicyMiddleware",
     "allauth.account.middleware.AccountMiddleware",
 ]
 
@@ -202,6 +204,7 @@ TEMPLATES = [
                 "django.template.context_processors.media",
                 "django.template.context_processors.static",
                 "django.template.context_processors.tz",
+                "django.template.context_processors.csp",
                 "django.contrib.messages.context_processors.messages",
                 "adhomes.users.context_processors.allauth_settings",
                 "adhomes.developments.context_processors.lead_form",
@@ -231,6 +234,12 @@ SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
+# Sent on every page by adhomes.developments.middleware.PermissionsPolicyMiddleware:
+# browser features the site never uses are switched off.
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+# Content-Security-Policy: Django's CSP middleware is installed everywhere but
+# only sends a header where SECURE_CSP / SECURE_CSP_REPORT_ONLY are set
+# (production.py), so local development isn't affected.
 
 # COMPANY
 # ------------------------------------------------------------------------------

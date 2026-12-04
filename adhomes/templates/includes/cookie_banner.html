@@ -7,7 +7,8 @@
   </p>
   <button type="button" class="cookieBanner__button button -md bg-accent-1 text-white js-cookieBanner-accept">Accept</button>
 </div>
-<script>
+{# CSP nonce: csp_nonce is lazy (false until used), so test for None, not truthiness. #}
+<script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %}>
   (function () {
     var KEY = 'adh-cookie-notice-accepted'
     var banner = document.querySelector('.js-cookieBanner')
