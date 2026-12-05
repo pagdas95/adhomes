@@ -15,8 +15,8 @@ entryPoints:
     # https
     address: ':443'
 
-  flower:
-    address: ':5555'
+  # No Flower entry point: the Celery dashboard is not published. Reach it
+  # through an SSH tunnel if needed (see the deploy notes).
 
 certificatesResolvers:
   letsencrypt:
@@ -40,15 +40,6 @@ http:
       service: django
       tls:
         # https://doc.traefik.io/traefik/routing/routers/#certresolver
-        certResolver: letsencrypt
-
-    flower-secure-router:
-      rule: 'Host(`adhomeshelder.com`)'
-      entryPoints:
-        - flower
-      service: flower
-      tls:
-        # https://doc.traefik.io/traefik/master/routing/routers/#certresolver
         certResolver: letsencrypt
 
     web-media-router:
@@ -83,11 +74,6 @@ http:
       loadBalancer:
         servers:
           - url: http://django:5000
-
-    flower:
-      loadBalancer:
-        servers:
-          - url: http://flower:5555
 
     django-media:
       loadBalancer:

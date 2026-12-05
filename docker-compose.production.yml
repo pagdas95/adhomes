@@ -9,12 +9,15 @@ volumes:
 
 
 services:
+  # Every service restarts after a crash, a Docker restart or a server reboot,
+  # unless it was stopped on purpose (docker compose stop / down).
   django: &django
     build:
       context: .
       dockerfile: ./compose/production/django/Dockerfile
 
     image: adhomes_production_django
+    restart: unless-stopped
     volumes:
       - production_django_media:/app/adhomes/media
     depends_on:
@@ -30,6 +33,7 @@ services:
       context: .
       dockerfile: ./compose/production/postgres/Dockerfile
     image: adhomes_production_postgres
+    restart: unless-stopped
     volumes:
       - production_postgres_data:/var/lib/postgresql/18/docker
       - production_postgres_data_backups:/backups
@@ -41,18 +45,20 @@ services:
       context: .
       dockerfile: ./compose/production/traefik/Dockerfile
     image: adhomes_production_traefik
+    restart: unless-stopped
     depends_on:
       - django
     volumes:
       - production_traefik:/etc/traefik/acme
+    # Flower (5555) is no longer published: it is only reachable inside the
+    # Docker network.
     ports:
       - '0.0.0.0:80:80'
       - '0.0.0.0:443:443'
-      - '0.0.0.0:5555:5555'
 
   redis:
     image: docker.io/redis:7.2
-    
+    restart: unless-stopped
     volumes:
       - production_redis_data:/data
     
@@ -60,16 +66,19 @@ services:
   celeryworker:
     <<: *django
     image: adhomes_production_celeryworker
+    restart: unless-stopped
     command: /start-celeryworker
 
   celerybeat:
     <<: *django
     image: adhomes_production_celerybeat
+    restart: unless-stopped
     command: /start-celerybeat
 
   flower:
     <<: *django
     image: adhomes_production_flower
+    restart: unless-stopped
     command: /start-flower
 
   nginx:
@@ -77,6 +86,7 @@ services:
       context: .
       dockerfile: ./compose/production/nginx/Dockerfile
     image: adhomes_production_nginx
+    restart: unless-stopped
     depends_on:
       - django
     volumes:

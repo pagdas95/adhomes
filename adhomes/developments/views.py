@@ -1,4 +1,6 @@
 import logging
+from email.utils import formataddr
+from email.utils import parseaddr
 from urllib.parse import parse_qs
 from urllib.parse import urlencode
 from urllib.parse import urlsplit
@@ -323,17 +325,33 @@ class LeadCreateView(View):
         )
         if utms:
             body += f"UTM (source / medium / campaign): {utms}\n"
+        # Header values must be single-line: a newline in a visitor's name (or
+        # an admin-entered unit name) would otherwise make the send fail.
         email = EmailMessage(
-            subject=subject,
+            subject=header_text(subject),
             body=body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
+            from_email=header_address(settings.DEFAULT_FROM_EMAIL),
             to=[settings.LEADS_NOTIFY_EMAIL],
-            reply_to=[lead.email],
+            reply_to=[header_address(lead.email)],
         )
         try:
             email.send()
         except Exception:
             logger.exception("Failed to send lead notification email for lead %s", lead.pk)
+
+
+def header_text(value):
+    """`value` on one line for an email header: CR, LF and any other run of
+    whitespace become a single space, so it can neither break the header nor
+    add new ones."""
+    return " ".join(str(value).split())
+
+
+def header_address(value):
+    """An address header ('Name <a@b.c>' or 'a@b.c') on one line, display
+    name included, re-quoted after cleaning."""
+    name, address = parseaddr(header_text(value))
+    return formataddr((name, address)) if address else header_text(value)
 
 
 def client_ip(request):

@@ -95,6 +95,39 @@ class LeadCreateTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(Lead.objects.count(), 1)
 
+    # --- email headers are single-line (quick-ops fix) -------------------
+    def assert_single_line_headers(self, msg):
+        built = msg.message()  # raises if any header has CR/LF
+        for header in ("Subject", "From", "Reply-To"):
+            self.assertNotRegex(str(built[header]), r"[\r\n]", header)
+        self.assertIsNone(built["Bcc"])
+        self.assertEqual(msg.bcc, [])
+
+    def test_newline_in_name_still_sends_clean_email(self):
+        self.post(name="John\r\nBcc: victim@example.com\nSmith")
+        lead = Lead.objects.get()
+        self.assertEqual(lead.name, "John\r\nBcc: victim@example.com\nSmith")  # stored as typed
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.subject, "New contact request from John Bcc: victim@example.com Smith")
+        self.assertEqual(msg.to, ["leads@example.com"])
+        self.assert_single_line_headers(msg)
+
+    def test_newline_in_unit_name_still_sends_clean_email(self):
+        self.unit.name = "Apartment\n201"
+        self.unit.save()
+        self.post(property=self.unit.pk, name="Jo\nAnn")
+        msg = mail.outbox[0]
+        self.assertEqual(msg.subject, "Viewing request for Apartment 201 from Jo Ann")
+        self.assert_single_line_headers(msg)
+
+    def test_newline_in_from_name_setting_is_cleaned(self):
+        with override_settings(DEFAULT_FROM_EMAIL='"A.D\nHomeshelter" <info@adhomeshelder.com>'):
+            self.post()
+        msg = mail.outbox[0]
+        self.assertEqual(msg.from_email, '"A.D Homeshelter" <info@adhomeshelder.com>')
+        self.assert_single_line_headers(msg)
+
     def test_unsafe_next_falls_back_home(self):
         resp = self.post(next="https://evil.example.com/")
         self.assertRedirects(resp, reverse("developments:home"), fetch_redirect_response=False)
