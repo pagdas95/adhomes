@@ -4,6 +4,9 @@
 {% block title %}Properties — A.D HOMESHELTER LTD{% endblock %}
 {% block meta_description %}Browse available apartments and properties across A.D Homeshelter's developments in Larnaca, Cyprus.{% endblock %}
 {% block structured_data %}{% breadcrumb_ld "Properties" %}{% endblock %}
+{# Filtered views point at the clean list and stay out of search results. #}
+{% block canonical %}{% if filters_active %}{% canonical_url request.path %}{% else %}{% canonical_url %}{% endif %}{% endblock %}
+{% block extra_head %}{% if filters_active %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 
 {% block content %}
 
@@ -31,7 +34,33 @@
     {# Property grid #}
     <section class="layout-pt-lg layout-pb-lg">
       <div class="container">
-        <div class="row y-gap-60">
+
+        {# Filters (plain GET form). On mobile the fields fold behind "Filter" (project.js). #}
+        <div class="propertyFilters js-filters{% if filters_active %} is-filtered{% endif %}">
+          <div class="propertyFilters__bar">
+            <p class="propertyFilters__count" role="status">{{ paginator.count }} propert{{ paginator.count|pluralize:"y,ies" }}</p>
+            <button type="button" class="propertyFilters__toggle button -md -outline-dark-1 text-dark-1 js-filters-toggle" aria-expanded="false" aria-controls="property-filters" hidden>
+              Filter{% if filters_active %} ({{ filter_form.active_filters|length }}){% endif %}
+            </button>
+          </div>
+
+          <form method="get" action="{% url 'developments:property_list' %}" id="property-filters" class="propertyFilters__form contactForm">
+            {% for field in filter_form %}
+            <label class="propertyFilters__field">
+              <span class="contactForm__caption">{{ field.label }}</span>
+              {{ field }}
+            </label>
+            {% endfor %}
+            <div class="propertyFilters__actions">
+              <button type="submit" class="button -md -dark-1 bg-accent-1 text-white">Apply</button>
+              {% if filters_active %}
+              <a href="{% url 'developments:property_list' %}" class="propertyFilters__clear">Clear filters</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div class="row y-gap-60 mt-60 md:mt-40">
 
           {% for property in properties %}
           <div data-anim="slide-up delay-1" class="col-sm-6">
@@ -54,7 +83,11 @@
           </div>
           {% empty %}
           <div class="col-12">
+            {% if filters_active %}
+            <p class="text-18">No properties match these filters. <a href="{% url 'developments:property_list' %}" class="propertyFilters__clear">Clear filters</a></p>
+            {% else %}
             <p class="text-18">No properties are listed yet. Please check back soon.</p>
+            {% endif %}
           </div>
           {% endfor %}
 
@@ -66,7 +99,7 @@
           <div class="row x-gap-10 y-gap-10 items-center">
             {% if page_obj.has_previous %}
             <div class="col-auto">
-              <a href="?page={{ page_obj.previous_page_number }}" class="button -md -outline-dark-1 text-dark-1">
+              <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="button -md -outline-dark-1 text-dark-1">
                 <i class="icon-left-arrow"></i>
               </a>
             </div>
@@ -77,14 +110,14 @@
               {% if num == page_obj.number %}
                 <span class="button -md -dark-1 bg-accent-1 text-white">{{ num }}</span>
               {% else %}
-                <a href="?page={{ num }}" class="button -md -outline-dark-1 text-dark-1">{{ num }}</a>
+                <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ num }}" class="button -md -outline-dark-1 text-dark-1">{{ num }}</a>
               {% endif %}
             </div>
             {% endfor %}
 
             {% if page_obj.has_next %}
             <div class="col-auto">
-              <a href="?page={{ page_obj.next_page_number }}" class="button -md -outline-dark-1 text-dark-1">
+              <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="button -md -outline-dark-1 text-dark-1">
                 <i class="icon-right-arrow"></i>
               </a>
             </div>

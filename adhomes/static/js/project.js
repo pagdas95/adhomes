@@ -227,3 +227,24 @@ function stopMotion() {
   update()
   window.addEventListener('scroll', update, { passive: true })
 })()
+
+;(function () {
+  // Property filters: on mobile the fields fold behind a "Filter" button.
+  // Without JavaScript the button stays hidden and the fields stay open.
+  const filters = document.querySelector('.js-filters')
+  if (!filters) return
+  const toggle = filters.querySelector('.js-filters-toggle')
+  const mobile = window.matchMedia('(max-width: 767px)')
+  filters.classList.add('is-collapsible')
+  toggle.hidden = false
+  toggle.addEventListener('click', () => {
+    const open = filters.classList.toggle('is-open')
+    toggle.setAttribute('aria-expanded', String(open))
+  })
+  const sync = () => {
+    // The toggle is only shown on mobile; desktop always shows the fields.
+    toggle.hidden = !mobile.matches
+  }
+  sync()
+  mobile.addEventListener('change', sync)
+})()

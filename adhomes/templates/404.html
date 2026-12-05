@@ -1,15 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Page not found{% endblock title %}
+{% block title %}Page not found — A.D HOMESHELTER LTD{% endblock title %}
 {# Error pages have no canonical URL (and so no og:url). #}
 {% block canonical %}{% endblock %}
 {% block content %}
-  <h1>Page not found</h1>
-  <p>
-    {% if exception %}
-      {{ exception }}
-    {% else %}
-      This is not the page you were looking for.
-    {% endif %}
-  </p>
+  {% include "includes/error_page.html" with heading="Page not found" message="Sorry, we couldn't find that page. It may have moved, or the link may be out of date. These pages may help:" %}
 {% endblock content %}

@@ -119,8 +119,10 @@
     </section>
 
     {# ============================================================= #}
-    {# SECTION 2 — CHOOSE AN APARTMENT (admin picks up to 5 units)   #}
+    {# SECTION 2 — CHOOSE AN APARTMENT: up to 5 units not sold       #}
+    {# (featured first). Hidden when every unit is sold.             #}
     {# ============================================================= #}
+    {% if featured_properties %}
     <section class="layout-pt-lg layout-pb-lg bg-accent-2">
       <div class="container">
         <div class="row justify-between items-center">
@@ -154,19 +156,6 @@
                 <p class="imageCard__text">{{ property.get_status_display|upper }}{% if property.project.location %} • {{ property.project.location|upper }}{% endif %}</p>
               </a>
             </div>
-            {% empty %}
-            <div class="swiper-slide">
-              <a href="{% url 'developments:property_list' %}" class="imageCard -type-2 hover-btn-explore">
-                <div class="imageCard__image relative ratio ratio-45:55">
-                  {% img "images/imageSlider/2/doubleroom.png" alt="image" cls="img-ratio" sizes="(min-width: 1200px) 33vw, (min-width: 576px) 50vw, 100vw" %}
-                  <div class="hover-btn-explore__item">
-                    <button class="button text-white bg-dark-1 size-120 fw-500 rounded-full">Explore</button>
-                  </div>
-                </div>
-                <h3 class="imageCard__title">2 BEDROOM APARTMENT</h3>
-                <p class="imageCard__text">AVAILABLE • LIVADIA</p>
-              </a>
-            </div>
             {% endfor %}
 
           </div>
@@ -182,6 +171,7 @@
         </div>
       </div>
     </section>
+    {% endif %}
 
     {# ============================================================= #}
     {# STATIC — Our Services                                         #}

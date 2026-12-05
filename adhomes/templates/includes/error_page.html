@@ -1,0 +1,33 @@
+{% load developments_extras %}
+{% comment %}
+Body of the 404 and 500 pages: a short friendly message and links to the
+main pages. Never shows the exception (no internal details on error pages).
+  heading, message - text for this error
+{% endcomment %}
+    <section data-anim-wrap class="pageHeader -type-1">
+      <div data-anim-child="fade delay-1" class="pageHeader__image">
+        {% img "images/hero/hero-9/aradipou.jpg" alt="" sizes="100vw" priority=True %}
+      </div>
+
+      <div class="container">
+        <h1 data-anim-child="slide-up delay-1" class="pageHeader__title">{{ heading }}</h1>
+      </div>
+    </section>
+
+    <section class="layout-pt-lg layout-pb-lg">
+      <div class="container">
+        <div class="row justify-center">
+          <div class="col-xl-8 col-lg-10">
+            <div class="errorPage">
+              <p class="text-18">{{ message }}</p>
+              <ul class="errorPage__links">
+                <li><a href="{% url 'developments:home' %}">Home</a></li>
+                <li><a href="{% url 'developments:project_list' %}">Projects</a></li>
+                <li><a href="{% url 'developments:property_list' %}">Properties</a></li>
+                <li><a href="{% url 'developments:contact' %}">Contact</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>

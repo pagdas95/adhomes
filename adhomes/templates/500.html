@@ -1,12 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Server Error{% endblock title %}
+{% block title %}Something went wrong — A.D HOMESHELTER LTD{% endblock title %}
 {# Error pages have no canonical URL (and so no og:url). #}
 {% block canonical %}{% endblock %}
 {% block content %}
-  <h1>Ooops!!! 500</h1>
-  <h3>Looks like something went wrong!</h3>
-  <p>
-    We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing.
-  </p>
+  {% include "includes/error_page.html" with heading="Something went wrong" message="Sorry, something went wrong on our side. We've been notified. Please try again in a moment, or use one of these links:" %}
 {% endblock content %}

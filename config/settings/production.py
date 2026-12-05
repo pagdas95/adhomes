@@ -4,6 +4,7 @@ from email.utils import formataddr
 from email.utils import parseaddr
 
 import sentry_sdk
+from django.utils.csp import CSP
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
@@ -58,20 +59,51 @@ CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_NAME = "__Secure-csrftoken"
 # https://docs.djangoproject.com/en/dev/topics/security/#ssl-https
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-seconds
-# TODO: set this to 60 seconds first and then to 518400 once you prove the former works
-SECURE_HSTS_SECONDS = 60
+# One year (roadmap 4.9). Browsers then refuse plain HTTP for this host.
+SECURE_HSTS_SECONDS = env.int("DJANGO_SECURE_HSTS_SECONDS", default=31536000)
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-include-subdomains
+# Off: mail.<domain> (the email provider's webmail) only works over plain
+# HTTP, so HSTS on subdomains would break it. Only enable once every
+# subdomain serves HTTPS with a valid certificate.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool(
     "DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS",
-    default=True,
+    default=False,
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-preload
-SECURE_HSTS_PRELOAD = env.bool("DJANGO_SECURE_HSTS_PRELOAD", default=True)
+# Off: preloading is hard to undo and needs includeSubDomains anyway.
+SECURE_HSTS_PRELOAD = False
 # https://docs.djangoproject.com/en/dev/ref/middleware/#x-content-type-options-nosniff
 SECURE_CONTENT_TYPE_NOSNIFF = env.bool(
     "DJANGO_SECURE_CONTENT_TYPE_NOSNIFF",
     default=True,
 )
+# Content-Security-Policy (Django's built-in CSP, roadmap 4.9). Starts in
+# report-only mode: browsers log violations in the console but block
+# nothing. To enforce, set DJANGO_CSP_ENFORCE=True (the same policy moves to
+# the Content-Security-Policy header).
+CSP_POLICY = {
+    "default-src": [CSP.SELF],
+    # Theme JS is self-hosted; the one inline script (cookie notice) carries
+    # the per-request nonce. JSON-LD blocks are data, not scripts.
+    "script-src": [CSP.SELF, CSP.NONCE],
+    # 'unsafe-inline' for styles: a few templates use style="" attributes and
+    # the theme's plugins (Swiper, GSAP) set inline styles; nonces can't cover
+    # style attributes.
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    # data: for the small SVG/GIF icons inlined in the vendor CSS/JS.
+    "img-src": [CSP.SELF, "data:"],
+    "font-src": [CSP.SELF],
+    "connect-src": [CSP.SELF],  # lead forms post with fetch()
+    "frame-src": [CSP.NONE],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
+if env.bool("DJANGO_CSP_ENFORCE", default=False):
+    SECURE_CSP = CSP_POLICY
+else:
+    SECURE_CSP_REPORT_ONLY = CSP_POLICY
 
 # STATIC & MEDIA
 # ------------------------

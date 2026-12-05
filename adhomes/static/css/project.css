@@ -701,3 +701,100 @@ html.anim-init [data-anim-child] {
   text-decoration: underline;
   color: var(--color-dark-1);
 }
+
+/* ---------------------------------------------------------------------------
+   Property filters (/properties/, roadmap 4.7). Theme form underline styles
+   (.contactForm); on mobile project.js folds the fields behind "Filter".
+   --------------------------------------------------------------------------- */
+.propertyFilters__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.propertyFilters__count {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.propertyFilters__form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 30px;
+  margin-top: 20px;
+}
+
+.propertyFilters__field {
+  display: block;
+  min-width: 0;
+}
+
+.propertyFilters__field .contactForm__caption {
+  display: block;
+}
+
+.propertyFilters__form select {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.propertyFilters__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.propertyFilters__clear {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--color-dark-1);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+@media (max-width: 991px) {
+  .propertyFilters__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .propertyFilters__actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .propertyFilters__form {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  /* Folded only once project.js has shown the toggle (no-JS: always open). */
+  .propertyFilters.is-collapsible:not(.is-open) .propertyFilters__form {
+    display: none;
+  }
+}
+
+/* Error pages (404 / 500): short message and links to the main pages. */
+.errorPage__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.errorPage__links a {
+  display: inline-block;
+  padding: 10px 0;
+  font-size: 18px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--color-dark-1);
+  text-decoration: underline;
+}
